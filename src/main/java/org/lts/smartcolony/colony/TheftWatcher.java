@@ -68,21 +68,21 @@ public final class TheftWatcher {
         if (exchange.isTheft()) {
             int penalty = Reputation.theftPenalty(exchange.net());
             colony.data().bump("thefts", 1);
-            colony.journal(level, player.getName().getString() + " took " + exchange.taken() + " without paying (-" + penalty + ")");
+            colony.journal(level, "smartcolony.journal.theft", player.getName().getString(), exchange.taken(), penalty);
             colony.adjustReputation(level, player, -penalty, "smartcolony.chat.theft");
             colony.defense().enemies();
         } else if (exchange.givenValue() > 0) {
             int bonus = Reputation.donationBonus(exchange.givenValue() - exchange.takenValue());
             if (!exchange.taken().isEmpty()) {
                 colony.data().bump("purchases", 1);
-                colony.journal(level, player.getName().getString() + " paid for " + exchange.taken());
+                colony.journal(level, "smartcolony.journal.purchase", player.getName().getString(), exchange.taken());
                 if (bonus == 0) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("smartcolony.chat.prefix", colony.data().name)
                             .append(" ").append(net.minecraft.network.chat.Component.translatable("smartcolony.chat.purchase")));
                 }
             } else {
                 colony.data().bump("donations", 1);
-                colony.journal(level, player.getName().getString() + " donated " + exchange.given());
+                colony.journal(level, "smartcolony.journal.donation", player.getName().getString(), exchange.given());
             }
             if (bonus > 0) {
                 colony.adjustReputation(level, player, bonus, "smartcolony.chat.donation");
@@ -103,7 +103,7 @@ public final class TheftWatcher {
         colony.data().treasury.remove(p);
         colony.warehouse().invalidate();
         colony.markDirty();
-        colony.journal(level, player.getName().getString() + " broke a warehouse container at " + pos.toShortString());
+        colony.journal(level, "smartcolony.journal.warehouse_broken", player.getName().getString(), pos.toShortString());
         if (player.isCreative()) {
             return;
         }

@@ -73,7 +73,7 @@ final class Overgrowth {
             }
             if (added > 0) {
                 data.bump("mushrooms_marked", 1);
-                colony.journal(level, "a giant mushroom at " + top.toShortString() + " is marked for clearing (" + added + " blocks)");
+                colony.journal(level, "smartcolony.journal.mushroom_clearing", top.toShortString(), added);
                 colony.markDirty();
                 return;
             }

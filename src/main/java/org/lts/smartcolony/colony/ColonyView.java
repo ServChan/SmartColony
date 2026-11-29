@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.villager.Villager;
 import org.lts.smartcolony.SmartColonyConfig;
@@ -40,7 +41,7 @@ public record ColonyView(
         int reputation,
         String status,
         List<Member> villagers,
-        List<String> journal,
+        List<Component> journal,
         List<Market.Deal> deals,
         List<String> requests,
         String wallMaterial,
@@ -171,12 +172,11 @@ public record ColonyView(
             mineTotal = data.mine.plan().size();
         }
         int reputation = player == null ? 0 : colony.reputation(player);
-        List<String> journal = new ArrayList<>();
+        List<Component> journal = new ArrayList<>();
         List<String> lines = data.journal;
         for (int i = lines.size() - 1; i >= Math.max(0, lines.size() - 60); i--) {
             String line = lines.get(i);
-            int space = line.indexOf(' ');
-            journal.add(space > 0 ? line.substring(space + 1) : line);
+            journal.add(colony.journalEntry(line));
         }
         List<Market.Deal> ledger = colony.economy().market().ledger();
         List<Market.Deal> deals = new ArrayList<>(ledger.subList(Math.max(0, ledger.size() - 40), ledger.size()));

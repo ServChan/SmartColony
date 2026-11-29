@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,7 +43,7 @@ public final class Contracts {
         contract.player = player.getUUID().toString();
         contract.created = level.getGameTime();
         colony.data().contracts.add(contract);
-        colony.journal(level, "order from " + player.getName().getString() + ": " + contract.count + " " + item);
+        colony.journal(level, "smartcolony.journal.order_placed", player.getName().getString(), contract.count, localized(item, ItemIds.name(item)));
         colony.markDirty();
         return Result.ADDED;
     }
@@ -100,7 +102,7 @@ public final class Contracts {
             }
             if (!contract.ready && contract.parcel + contract.delivered >= contract.count) {
                 contract.ready = true;
-                colony.journal(level, "order ready: " + contract.count + " " + contract.item);
+                colony.journal(level, "smartcolony.journal.order_ready", contract.count, localized(contract.item, ItemIds.name(contract.item)));
                 ServerPlayer player = level.getServer().getPlayerList().getPlayer(UUID.fromString(contract.player));
                 if (player != null) {
                     player.sendSystemMessage(Component.translatable("smartcolony.chat.prefix", colony.data().name).append(" ")
@@ -144,7 +146,7 @@ public final class Contracts {
                 colony.markDirty();
             }
             if (contract.delivered >= contract.count) {
-                colony.journal(level, "order complete: " + contract.count + " " + contract.item);
+                colony.journal(level, "smartcolony.journal.order_finished", contract.count, localized(contract.item, ItemIds.name(contract.item)));
                 colony.data().bump("orders_completed", 1);
                 it.remove();
             }

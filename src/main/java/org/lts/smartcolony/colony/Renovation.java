@@ -89,7 +89,7 @@ public final class Renovation {
             data().renovated.put(room.key(), next);
             if (!orders.isEmpty()) {
                 data().orders.addAll(0, orders);
-                colony.journal(level, "renovating a village house at " + room.key() + " to level " + next + ": " + orders.size() + " jobs");
+                colony.journal(level, "smartcolony.journal.house_renovating", room.key(), next, orders.size());
                 colony.data().bump("houses_renovated", 1);
             }
             colony.markDirty();

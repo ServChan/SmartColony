@@ -1,5 +1,7 @@
 package org.lts.smartcolony.work;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +41,7 @@ import org.lts.smartcolony.core.Schedule;
 import org.lts.smartcolony.core.Specialists;
 import org.lts.smartcolony.core.Stock;
 import org.lts.smartcolony.util.WorldUtil;
+import org.lts.smartcolony.util.ItemIds;
 
 public final class ScribeJob extends Job {
     private static final int BOOK_TARGET = 8;
@@ -139,7 +142,7 @@ public final class ScribeJob extends Job {
         if (stock.get(Ids.mc("enchanting_table")) > 0 && library() != null && find(level, Blocks.ENCHANTING_TABLE) == null
                 && !Ids.mc("enchanting_table").equals(library().swaps.get(Ids.mc("red_carpet")))) {
             library().swaps.put(Ids.mc("red_carpet"), Ids.mc("enchanting_table"));
-            colony().journal(level, "the scribe asked for the enchanting table to be set up in the library");
+            colony().journal(level, "smartcolony.journal.scribe_enchanting_table");
             colony().markDirty();
         }
         ColonyData.Building library = library();
@@ -147,7 +150,7 @@ public final class ScribeJob extends Job {
                 || library.swaps.containsKey(Ids.mc("lectern")))) {
             library.swaps.remove(Ids.mc("bookshelf"));
             library.swaps.remove(Ids.mc("lectern"));
-            colony().journal(level, "the scribe has enough books: the library gets its real shelves and lectern");
+            colony().journal(level, "smartcolony.journal.scribe_shelves");
             colony().markDirty();
         }
         if (stock.get(Ids.mc("book")) < BOOK_TARGET && CraftPlanner.planMore(stock, Ids.mc("book"), 1).isPresent()) {
@@ -260,7 +263,7 @@ public final class ScribeJob extends Job {
         colony().data().chronicleDay = Schedule.day(level.getDefaultClockTime());
         colony().data().knowledge++;
         colony().data().bump("chronicles", 1);
-        colony().journal(level, "the scribe updated the village chronicle on the library lectern");
+        colony().journal(level, "smartcolony.journal.scribe_chronicle");
         colony().markDirty();
         gainXp(level, villager, 4);
         phase = "start";
@@ -274,26 +277,25 @@ public final class ScribeJob extends Job {
         pages.add(Filterable.passThrough(Component.translatable("smartcolony.chronicle.cover", data.name, day,
                 colony().colonists().size(), data.buildings.size(), data.stat("deaths"), data.stat("raids_won"))));
         List<String> lines = data.journal;
-        StringBuilder page = new StringBuilder();
+        var page = Component.empty();
         int count = 0;
         for (int i = Math.max(0, lines.size() - PAGES * 4); i < lines.size(); i++) {
             String line = lines.get(i);
             int space = line.indexOf(' ');
-            String text = space > 0 ? line.substring(space + 1) : line;
             long tick = 0;
             try {
                 tick = Long.parseLong(space > 0 ? line.substring(0, space) : "0");
             } catch (NumberFormatException ignored) {
                 tick = 0;
             }
-            page.append("[").append(Math.floorDiv(tick, 24000L)).append("] ").append(text).append("\n");
+            page.append("[" + Math.floorDiv(tick, 24000L) + "] ").append(colony().journalEntry(line)).append("\n");
             if (++count % 4 == 0) {
-                pages.add(Filterable.passThrough(Component.literal(page.toString())));
-                page.setLength(0);
+                pages.add(Filterable.passThrough(page));
+                page = Component.empty();
             }
         }
-        if (!page.isEmpty()) {
-            pages.add(Filterable.passThrough(Component.literal(page.toString())));
+        if (count % 4 != 0) {
+            pages.add(Filterable.passThrough(page));
         }
         return pages.size() > PAGES ? new ArrayList<>(pages.subList(0, PAGES)) : pages;
     }
@@ -359,7 +361,8 @@ public final class ScribeJob extends Job {
         colony().warehouse().insert(level, enchanted);
         level.playSound(null, table, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.ENCHANT, table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5, 30, 0.6, 0.6, 0.6, 0.5);
-        colony().journal(level, "the scribe enchanted a " + Ids.path(org.lts.smartcolony.util.ItemIds.id(enchanted)));
+        colony().journal(level, "smartcolony.journal.scribe_enchanted",
+                localized(Ids.path(org.lts.smartcolony.util.ItemIds.id(enchanted)), ItemIds.name(ItemIds.id(enchanted))));
         colony().markDirty();
         gainXp(level, villager, 5);
         phase = "start";

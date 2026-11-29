@@ -87,10 +87,10 @@ public final class Survey {
         int[] counts = map.counts();
         int total = map.columns();
         TerrainMap.Stats stats = map.region(map.minX(), map.minZ(), map.minX() + map.size() - 1, map.minZ() + map.size() - 1);
-        colony.journal(level, "survey complete: " + total + " columns, " + Math.round(known * 100) + "% known, ground "
-                + stats.min() + ".." + stats.max() + ", water " + percent(counts[TerrainMap.Surface.WATER.ordinal()], total)
-                + "%, trees " + percent(counts[TerrainMap.Surface.TREE.ordinal()], total)
-                + "%, foreign structures " + percent(counts[TerrainMap.Surface.STRUCTURE.ordinal()], total) + "%");
+        colony.journal(level, "smartcolony.journal.survey_completed", total, Math.round(known * 100), stats.min(),
+                stats.max(), percent(counts[TerrainMap.Surface.WATER.ordinal()], total),
+                percent(counts[TerrainMap.Surface.TREE.ordinal()], total),
+                percent(counts[TerrainMap.Surface.STRUCTURE.ordinal()], total));
         colony.markDirty();
     }
 

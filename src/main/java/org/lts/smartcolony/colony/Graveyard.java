@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -88,7 +90,8 @@ public final class Graveyard {
         data().deaths.add(death);
         trim();
         cachedUntil = 0;
-        colony.journal(level, death.role + " " + death.name + " died: " + death.cause + ", remains " + death.remains);
+        colony.journal(level, "smartcolony.journal.death", localized(death.role, "smartcolony.role." + death.role), death.name, localized(death.cause, "smartcolony.cause." + death.cause),
+                localized(death.remains, "smartcolony.journal.remains." + death.remains));
         colony.notify(level, Component.translatable("smartcolony.chat.death_cause", who(death),
                 Component.translatable("smartcolony.cause." + death.cause)));
         if (DeathCause.itemsLost(death.cause)) {
@@ -173,7 +176,7 @@ public final class Graveyard {
     public void markLost(ServerLevel level, ColonyData.Death death) {
         death.remains = "lost";
         cachedUntil = 0;
-        colony.journal(level, "the belongings of " + death.name + " could not be recovered");
+        colony.journal(level, "smartcolony.journal.belongings_unrecovered", death.name);
         colony.markDirty();
     }
 
@@ -193,9 +196,9 @@ public final class Graveyard {
         cachedUntil = 0;
         if (death.recovered > 0) {
             data().bump("remains_items", death.recovered);
-            colony.journal(level, "recovered " + death.recovered + " items of " + death.name);
+            colony.journal(level, "smartcolony.journal.belongings_recovered", death.recovered, death.name);
         } else {
-            colony.journal(level, "nothing was left of the belongings of " + death.name);
+            colony.journal(level, "smartcolony.journal.belongings_gone", death.name);
         }
         colony.markDirty();
     }
@@ -332,7 +335,7 @@ public final class Graveyard {
         data().graves.add(death.grave);
         data().bump("buried", 1);
         cachedUntil = 0;
-        colony.journal(level, "buried " + death.role + " " + death.name);
+        colony.journal(level, "smartcolony.journal.buried", localized(death.role, "smartcolony.role." + death.role), death.name);
         colony.notify(level, Component.translatable("smartcolony.chat.buried", who(death), death.name));
         colony.markDirty();
         return true;

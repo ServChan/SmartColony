@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -122,7 +124,7 @@ public final class Schoolhouse {
         member.graduate = role.key();
         colony.data().bump("graduates", 1);
         colony.data().bump("graduates_" + role.key(), 1);
-        colony.journal(level, "school graduate: " + role.key() + ", starts at skill level " + Colony.levelFor(total));
+        colony.journal(level, "smartcolony.journal.school_graduate", localized(role.key(), "smartcolony.role." + role.key()), Colony.levelFor(total));
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getY() + 2.0, villager.getZ(), 12, 0.4, 0.4, 0.4, 0.0);
     }
 }

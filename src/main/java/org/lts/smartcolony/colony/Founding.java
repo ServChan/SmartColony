@@ -108,7 +108,7 @@ public final class Founding {
                 colony.join(level, villager);
             }
         }
-        colony.journal(level, "colony founded with " + colony.colonists().size() + " villagers");
+        colony.journal(level, "smartcolony.journal.founded", colony.colonists().size());
         colony.planRoles(level);
         colony.notify(level, Component.translatable("smartcolony.chat.founded", data.name, colony.colonists().size()));
         return colony;

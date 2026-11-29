@@ -1,5 +1,7 @@
 package org.lts.smartcolony.command;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -128,7 +130,7 @@ final class DiplomacyCommand {
         }
         Diplomacy.Policy policy = Diplomacy.Policy.byKey(StringArgumentType.getString(context, "policy"));
         colony.embassy().setPolicy(policy);
-        colony.journal(source.getLevel(), "decree: diplomacy policy " + policy.key());
+        colony.journal(source.getLevel(), "smartcolony.journal.decree_policy", localized(policy.key(), "smartcolony.diplomacy.policy." + policy.key()));
         source.sendSuccess(() -> Component.translatable("smartcolony.command.diplomacy_policy",
                 Component.translatable("smartcolony.diplomacy.policy." + policy.key())), false);
         return 1;

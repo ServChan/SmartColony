@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -117,7 +119,7 @@ public final class Improvements {
             for (ColonyData.Building building : data().buildings) {
                 furnish(level, building);
             }
-            colony.journal(level, "tidying the entrances of " + data().buildings.size() + " buildings");
+            colony.journal(level, "smartcolony.journal.entrances_tidied", data().buildings.size());
             colony.markDirty();
         }
         for (ColonyData.Mine mine : colony.allMines()) {
@@ -148,7 +150,7 @@ public final class Improvements {
         ColonyData.Wall wall = data().wall;
         if (wall != null && !wall.announced && wall.total > 0 && wall.built >= wall.total) {
             wall.announced = true;
-            colony.journal(level, "the wall around the village is finished");
+            colony.journal(level, "smartcolony.journal.wall_completed");
             colony.notify(level, Component.translatable("smartcolony.chat.wall_done"));
             colony.markDirty();
         }
@@ -212,8 +214,11 @@ public final class Improvements {
             if (outside != null && data().wall != null && !enclosed(data().wall, outside)) {
                 stubbornCorners.add(BlockPos.asLong(outside.x(), 0, outside.z()));
             }
-            colony.journal(level, trespass ? "the wall stood on " + foreign + " columns of a neighbour's land, so it was drawn back"
-                    : "the village grew past its wall near " + outside.x() + " " + outside.z() + ", so the wall moves out");
+            if (trespass) {
+                colony.journal(level, "smartcolony.journal.wall_trespass", foreign);
+            } else {
+                colony.journal(level, "smartcolony.journal.wall_expanded", outside.x(), outside.z());
+            }
         }
     }
 
@@ -306,7 +311,7 @@ public final class Improvements {
             added++;
         }
         if (added > 0) {
-            colony.journal(level, "decorating the village: " + added + " benches and avenue trees");
+            colony.journal(level, "smartcolony.journal.decorations_planned", added);
             colony.markDirty();
         }
     }
@@ -341,8 +346,9 @@ public final class Improvements {
             mine.shed = findShed(level, mine);
         }
         mine.headDone = false;
-        colony.journal(level, "quarry head replanned for the miners: " + cancelled + " old rim orders dropped"
-                + (mine.shed != null ? ", shed site found" : ", no flat ground for a shed"));
+        colony.journal(level, "smartcolony.journal.quarry_replanned", cancelled,
+                localized(mine.shed != null ? ", shed site found" : ", no flat ground for a shed",
+                        mine.shed != null ? "smartcolony.journal.quarry_shed_found" : "smartcolony.journal.quarry_shed_missing"));
         if (!mine.decorated) {
             tidyQuarry(level, mine);
         }
@@ -444,7 +450,7 @@ public final class Improvements {
         if (removed > placed) {
             colony.warehouse().give(level, Ids.mc("torch"), removed - placed);
         }
-        colony.journal(level, "tidied the quarry lights: " + removed + " stray torches replaced by " + placed + " wall lamps");
+        colony.journal(level, "smartcolony.journal.quarry_lights", removed, placed);
     }
 
     private boolean decorSpot(ServerLevel level, BlockPos pos) {
@@ -548,7 +554,7 @@ public final class Improvements {
             }
         }
         if (queued > 0) {
-            colony.journal(level, "opening the passage to the back room of the town hall: " + queued + " blocks");
+            colony.journal(level, "smartcolony.journal.hall_passage", queued);
         }
     }
 
@@ -647,7 +653,7 @@ public final class Improvements {
             return;
         }
         blockedUntil = 0;
-        colony.journal(level, "found " + added + " damaged blocks to repair");
+        colony.journal(level, "smartcolony.journal.repair_planned", added);
         colony.data().bump("repairs_planned", found.size());
         colony.markDirty();
     }
@@ -722,7 +728,7 @@ public final class Improvements {
                 lights++;
             }
         }
-        colony.journal(level, "surveyed the village: paths to " + doors + " doors, " + lights + " door lamps");
+        colony.journal(level, "smartcolony.journal.village_surveyed", doors, lights);
     }
 
     private String forcedMaterial;
@@ -784,7 +790,7 @@ public final class Improvements {
         if (!salvageOrders.isEmpty()) {
             data().orders.addAll(0, salvageOrders);
             sortSalvage();
-            colony.journal(level, "taking down " + salvageOrders.size() + " blocks of the old wall line and " + towers + " old towers");
+            colony.journal(level, "smartcolony.journal.wall_dismantled", salvageOrders.size(), towers);
         }
         colony.markDirty();
         return true;
@@ -1331,7 +1337,7 @@ public final class Improvements {
         data().wall = wall;
         data().wallVersion = WALL_VERSION;
         wallColumns = null;
-        colony.journal(level, "planned a " + wall.material + " wall: " + wall.columns.size() + " columns, " + wall.total + " blocks");
+        colony.journal(level, "smartcolony.journal.wall_planned", wall.material, wall.columns.size(), wall.total);
         colony.notify(level, Component.translatable("smartcolony.chat.wall_planned", wall.columns.size()));
         colony.markDirty();
     }
@@ -1376,7 +1382,7 @@ public final class Improvements {
                 }
             }
         }
-        colony.journal(level, "wall gates become doors so villagers can pass: " + doors.size() / 2);
+        colony.journal(level, "smartcolony.journal.wall_doors", doors.size() / 2);
         colony.markDirty();
     }
 
@@ -1456,7 +1462,7 @@ public final class Improvements {
         }
         data().penVersion = PEN_VERSION;
         if (cleared > 0) {
-            colony.journal(level, "cleared " + cleared + " blocks along the pen fence so animals cannot climb out");
+            colony.journal(level, "smartcolony.journal.pen_cleared", cleared);
         }
         colony.markDirty();
     }
@@ -1482,7 +1488,7 @@ public final class Improvements {
         lastWallAttempt = level.getGameTime();
         String material = wall.material.equals("stone") ? "stone" : "wood";
         if (replanWall(level, material)) {
-            colony.journal(level, "the wall plan was redrawn to avoid fields, steep steps and deep water");
+            colony.journal(level, "smartcolony.journal.wall_redrawn");
         }
     }
 

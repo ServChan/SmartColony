@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -165,8 +167,8 @@ public final class Market {
             ledger.removeFirst();
         }
         colony.data().bump("market_trades", 1);
-        colony.journal(level, "market: " + costA.getCount() + " " + Ids.path(costAId) + " -> " + result.getCount() + " "
-                + Ids.path(ItemIds.id(result)) + " (" + profession + ")");
+        colony.journal(level, "smartcolony.journal.market_trade", costA.getCount(), localized(Ids.path(costAId), ItemIds.name(costAId)), result.getCount(),
+                localized(Ids.path(ItemIds.id(result)), ItemIds.name(ItemIds.id(result))), localized(profession, Component.translatableWithFallback("entity.minecraft.villager." + profession, profession)));
         return true;
     }
 }

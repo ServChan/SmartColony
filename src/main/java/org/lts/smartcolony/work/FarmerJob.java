@@ -409,7 +409,7 @@ public final class FarmerJob extends Job {
             Inv.remove(villager, stack -> stack.is(Items.WATER_BUCKET), 1);
             Inv.add(villager, new ItemStack(Items.BUCKET));
             colony().addFarm(pondSite);
-            colony().journal(level, "new irrigated field at " + pondSite.toShortString());
+            colony().journal(level, "smartcolony.journal.irrigated_field", pondSite.toShortString());
             pondSite = null;
             phase = "find";
         }

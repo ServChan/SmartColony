@@ -161,7 +161,7 @@ public final class Economy {
         level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, 30, 0.5, 1.0, 0.5, 0.02);
         level.playSound(null, at, SoundEvents.IRON_GOLEM_REPAIR, SoundSource.NEUTRAL, 1.0F, 0.6F);
         colony.data().bump("golems_built", 1);
-        colony.journal(level, "iron golem forged from " + cost + " ingots");
+        colony.journal(level, "smartcolony.journal.golem_forged", cost);
         colony.notify(level, Component.translatable("smartcolony.chat.golem", cost));
     }
 
@@ -197,7 +197,7 @@ public final class Economy {
             level.sendParticles(ParticleTypes.HEART, parent.getX(), parent.getY() + 2.0, parent.getZ(), 4, 0.3, 0.3, 0.3, 0.0);
         }
         colony.data().bump("births", 1);
-        colony.journal(level, "a child was born, free bed at " + bed.toShortString());
+        colony.journal(level, "smartcolony.journal.child_born", bed.toShortString());
         colony.notify(level, Component.translatable("smartcolony.chat.birth"));
     }
 
@@ -218,7 +218,7 @@ public final class Economy {
         }
         if (returned > 0) {
             colony.data().bump("bread_returned", returned);
-            colony.journal(level, "took " + returned + " spare bread back from villagers' pockets");
+            colony.journal(level, "smartcolony.journal.bread_recovered", returned);
             colony.markDirty();
         }
     }

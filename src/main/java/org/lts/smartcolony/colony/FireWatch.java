@@ -57,7 +57,7 @@ public final class FireWatch {
             burning = false;
             brigade.clear();
             assignedAt.clear();
-            colony.journal(level, "the fire is out");
+            colony.journal(level, "smartcolony.journal.fire_out");
             colony.data().bump("fires_put_out", 1);
         }
     }
@@ -96,7 +96,7 @@ public final class FireWatch {
         if (fires.add(pos.asLong()) && !burning) {
             burning = true;
             long now = level.getGameTime();
-            colony.journal(level, "fire at " + pos.toShortString() + ": the brigade is called");
+            colony.journal(level, "smartcolony.journal.fire_called", pos.toShortString());
             colony.data().bump("fires", 1);
             if (now - lastAlert > 2400) {
                 lastAlert = now;

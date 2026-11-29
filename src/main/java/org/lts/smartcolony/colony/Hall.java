@@ -143,10 +143,10 @@ public final class Hall {
         data().headHoused = false;
         String name = GraveNames.of(chosen);
         if (previous.isEmpty()) {
-            colony.journal(level, "head of the colony chosen: " + name);
+            colony.journal(level, "smartcolony.journal.leader_chosen", name);
             colony.notify(level, Component.translatable("smartcolony.chat.head_chosen", name));
         } else {
-            colony.journal(level, "the head of the colony is gone; " + name + " takes over");
+            colony.journal(level, "smartcolony.journal.leader_replaced", name);
             colony.notify(level, Component.translatable("smartcolony.chat.head_new", name));
         }
         colony.markDirty();
@@ -184,7 +184,7 @@ public final class Hall {
             colony.markDirty();
         }
         if (first) {
-            colony.journal(level, "treasury opened in the inn: " + found.size() + " containers");
+            colony.journal(level, "smartcolony.journal.treasury_open", found.size());
             colony.notify(level, Component.translatable("smartcolony.chat.treasury_ready", found.size()));
         }
         return true;
@@ -327,7 +327,7 @@ public final class Hall {
         if (!data().headHoused) {
             data().headHoused = true;
             String name = GraveNames.of(head);
-            colony.journal(level, "the head of the colony " + name + " moved into the inn");
+            colony.journal(level, "smartcolony.journal.leader_moved", name);
             colony.notify(level, Component.translatable("smartcolony.chat.head_moved_in", name));
             colony.markDirty();
         }

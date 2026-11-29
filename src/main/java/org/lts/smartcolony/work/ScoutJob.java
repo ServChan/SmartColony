@@ -1,5 +1,7 @@
 package org.lts.smartcolony.work;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
@@ -259,7 +261,9 @@ public final class ScoutJob extends Job {
         }
         found++;
         colony().data().bump("discoveries", 1);
-        colony().journal(level, "scout found " + kind + " (" + what + ") at " + pos.toShortString());
+        colony().journal(level, "smartcolony.journal.scout_found", localized(kind, "smartcolony.journal.discovery." + kind),
+                localized(what, Expedition.VILLAGE.equals(kind) ? "smartcolony.journal.discovery.village" : "block.minecraft." + what),
+                pos.toShortString());
         if (Expedition.VILLAGE.equals(kind) || Expedition.ORE.equals(kind) && value >= 6) {
             colony().notify(level, Component.translatable(Expedition.VILLAGE.equals(kind) ? "smartcolony.chat.scout_village"
                     : "smartcolony.chat.scout_ore", pos.getX(), pos.getZ()));
@@ -348,7 +352,7 @@ public final class ScoutJob extends Job {
                 .min(Comparator.comparingInt((Villager v) -> unemployed(v) ? 0 : 1).thenComparingDouble(v -> v.distanceToSqr(villager)))
                 .orElse(null);
         if (guest == null) {
-            colony().journal(level, "scout found nobody willing to move at " + goal.toShortString());
+            colony().journal(level, "smartcolony.journal.scout_no_recruits", goal.toShortString());
             phase = "home";
             return;
         }
@@ -359,7 +363,7 @@ public final class ScoutJob extends Job {
             settler.followLeader(villager.getUUID(), level.getGameTime() + MAX_TRIP_TICKS);
         }
         recruit = guest;
-        colony.journal(level, "scout invited a villager from the village at " + goal.toShortString());
+        colony.journal(level, "smartcolony.journal.scout_recruited", goal.toShortString());
         colony.notify(level, Component.translatable("smartcolony.chat.scout_recruit"));
         gainXp(level, villager, 5);
         phase = "home";
@@ -383,7 +387,7 @@ public final class ScoutJob extends Job {
         }
         if (result == Mover.Result.ARRIVED || result == Mover.Result.FAILED) {
             if (found > 0) {
-                colony().journal(level, "scout returned with " + found + " new findings");
+                colony().journal(level, "smartcolony.journal.scout_returned", found);
             }
             recruit = null;
             phase = hasCargo(villager) ? "deposit" : "start";

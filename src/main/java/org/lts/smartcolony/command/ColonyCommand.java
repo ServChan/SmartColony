@@ -33,6 +33,7 @@ import org.lts.smartcolony.core.ItemClassifier;
 import org.lts.smartcolony.core.Reputation;
 import org.lts.smartcolony.core.Role;
 import org.lts.smartcolony.work.Colonist;
+import org.lts.smartcolony.util.ItemIds;
 
 public final class ColonyCommand {
     private static final SuggestionProvider<CommandSourceStack> ROLES = (context, builder) -> {
@@ -101,7 +102,8 @@ public final class ColonyCommand {
         if (mode.equals("reload")) {
             java.util.concurrent.CompletableFuture.runAsync(org.lts.smartcolony.SmartColonyConfig::load)
                     .thenRun(() -> source.getServer().execute(() -> source.sendSuccess(() -> Component.translatable("smartcolony.command.ai_reload",
-                            org.lts.smartcolony.SmartColonyConfig.get().aiEnabled ? "on" : "off"), false)));
+                            Component.translatable(org.lts.smartcolony.SmartColonyConfig.get().aiEnabled
+                                    ? "smartcolony.advisor.state.on" : "smartcolony.advisor.state.off")), false)));
             return 1;
         }
         Colony colony = colony(source);
@@ -129,8 +131,12 @@ public final class ColonyCommand {
                 source.sendSuccess(() -> Component.translatable("smartcolony.command.ai_now"), false);
             }
             default -> {
-                String state = colony.advisor().state() + (colony.advisor().error().isEmpty() ? "" : " (" + colony.advisor().error() + ")");
-                source.sendSuccess(() -> Component.translatable("smartcolony.command.ai_status", state, config.aiModel, config.aiEndpoint), false);
+                Component state = Component.translatable("smartcolony.advisor.state." + colony.advisor().state());
+                if (!colony.advisor().error().isEmpty()) {
+                    state = Component.translatable("smartcolony.advisor.status_detail", state, colony.advisor().error());
+                }
+                Component status = state;
+                source.sendSuccess(() -> Component.translatable("smartcolony.command.ai_status", status, config.aiModel, config.aiEndpoint), false);
                 if (!colony.advisor().thoughts().isEmpty()) {
                     source.sendSuccess(() -> Component.literal(colony.advisor().thoughts()), false);
                 }
@@ -200,8 +206,10 @@ public final class ColonyCommand {
         source.sendSuccess(() -> stockLine, false);
         source.sendSuccess(() -> Component.translatable("smartcolony.command.food", colony.foodPoints(level)), false);
         for (ColonyData.Project project : data.projects) {
-            String missing = !project.phase.equals("reserve") || colony.construction().missing().isEmpty() ? "-"
-                    : colony.construction().missing().toString().replace("minecraft:", "");
+            Component missing = project.phase.equals("reserve")
+                    ? list(colony.construction().missing().entrySet().stream()
+                            .map(entry -> itemCount(entry.getKey(), entry.getValue())).toList())
+                    : Component.literal("-");
             source.sendSuccess(() -> Component.translatable("smartcolony.command.project",
                     Component.translatable("smartcolony.building." + project.building.blueprint),
                     Component.translatable("smartcolony.phase." + project.phase), missing), false);
@@ -291,17 +299,31 @@ public final class ColonyCommand {
         source.sendSuccess(() -> header(colony), false);
         Map<String, Integer> stock = colony.warehouse().stock(source.getLevel()).sorted();
         for (Category category : Category.values()) {
-            StringBuilder line = new StringBuilder();
-            for (Map.Entry<String, Integer> entry : stock.entrySet()) {
-                if (ItemClassifier.classify(entry.getKey()) == category) {
-                    line.append(entry.getKey().replace("minecraft:", "")).append(" ").append(entry.getValue()).append(", ");
-                }
-            }
-            String text = line.isEmpty() ? "-" : line.substring(0, line.length() - 2);
+            Component items = list(stock.entrySet().stream()
+                    .filter(entry -> ItemClassifier.classify(entry.getKey()) == category)
+                    .map(entry -> itemCount(entry.getKey(), entry.getValue())).toList());
             source.sendSuccess(() -> Component.translatable("smartcolony.storage." + category.key()).withStyle(ChatFormatting.YELLOW)
-                    .append(Component.literal(": " + text).withStyle(ChatFormatting.WHITE)), false);
+                    .append(Component.literal(": ").append(items).withStyle(ChatFormatting.WHITE)), false);
         }
         return 1;
+    }
+
+    private static Component itemCount(String id, int count) {
+        return Component.translatable("smartcolony.command.item_count", count, ItemIds.name(id));
+    }
+
+    private static Component list(List<Component> items) {
+        if (items.isEmpty()) {
+            return Component.literal("-");
+        }
+        MutableComponent line = Component.empty();
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                line.append(", ");
+            }
+            line.append(items.get(i));
+        }
+        return line;
     }
 
     private static int journal(CommandContext<CommandSourceStack> context) {
@@ -316,9 +338,8 @@ public final class ColonyCommand {
         source.sendSuccess(() -> header(colony), false);
         List<String> lines = colony.data().journal;
         for (String line : lines.subList(Math.max(0, lines.size() - 12), lines.size())) {
-            int space = line.indexOf(' ');
-            String text = space > 0 ? line.substring(space + 1) : line;
-            source.sendSuccess(() -> Component.literal("- " + text).withStyle(ChatFormatting.GRAY), false);
+            Component message = Component.literal("- ").append(colony.journalEntry(line)).withStyle(ChatFormatting.GRAY);
+            source.sendSuccess(() -> message, false);
         }
         return 1;
     }
@@ -338,12 +359,13 @@ public final class ColonyCommand {
             source.sendSuccess(() -> Component.translatable("smartcolony.command.market_empty"), false);
         }
         for (Market.Deal deal : ledger.subList(Math.max(0, ledger.size() - 10), ledger.size())) {
-            source.sendSuccess(() -> Component.literal("- " + deal.soldCount() + " " + deal.sold().replace("minecraft:", "") + " -> "
-                    + deal.boughtCount() + " " + deal.bought().replace("minecraft:", "") + " (" + deal.trader() + ")"), false);
+            source.sendSuccess(() -> Component.translatable("smartcolony.command.market_entry",
+                    itemCount(deal.sold(), deal.soldCount()), itemCount(deal.bought(), deal.boughtCount()),
+                    Component.translatableWithFallback("entity.minecraft.villager." + deal.trader(), deal.trader())), false);
         }
         if (!colony.requests().isEmpty()) {
             source.sendSuccess(() -> Component.translatable("smartcolony.command.requests",
-                    String.join(", ", colony.requests()).replace("minecraft:", "")), false);
+                    list(colony.requests().stream().map(ItemIds::name).toList())), false);
         }
         return 1;
     }
@@ -456,7 +478,8 @@ public final class ColonyCommand {
             }
         }
         int total = changed;
-        source.sendSuccess(() -> Component.translatable("smartcolony.command.role_set", total, key), false);
+        Component label = Component.translatable(role == null ? "smartcolony.command.role_auto" : "smartcolony.role." + role.key());
+        source.sendSuccess(() -> Component.translatable("smartcolony.command.role_set", total, label), false);
         return changed;
     }
 }

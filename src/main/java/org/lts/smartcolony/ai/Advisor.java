@@ -1,5 +1,8 @@
 package org.lts.smartcolony.ai;
 
+import static org.lts.smartcolony.util.JournalText.argument;
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -24,6 +27,8 @@ import org.lts.smartcolony.core.ColonyData;
 import org.lts.smartcolony.core.Ids;
 import org.lts.smartcolony.core.Role;
 import org.lts.smartcolony.core.Tech;
+import org.lts.smartcolony.util.ItemIds;
+import org.lts.smartcolony.util.JournalText;
 import org.lts.smartcolony.work.Colonist;
 import org.lts.smartcolony.work.Mover;
 
@@ -113,7 +118,7 @@ public final class Advisor {
                 Throwable cause = e.getCause() == null ? e : e.getCause();
                 String message = cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
                 if (!message.equals(error)) {
-                    colony.journal(level, "advisor unavailable: " + message);
+                    colony.journal(level, "smartcolony.journal.advisor_unavailable", message);
                     SmartColony.LOGGER.warn("Could not get advice for colony {}", colony.data().name, e);
                 }
                 state = "error";
@@ -288,7 +293,7 @@ public final class Advisor {
             thoughts = thoughts.substring(0, 400);
         }
         if (!thoughts.isEmpty() && speaksLanguage(thoughts, SmartColonyConfig.get().aiLanguage)) {
-            colony.journal(level, "advisor: " + thoughts);
+            colony.journal(level, "smartcolony.journal.advisor_thoughts", thoughts);
         }
         feedback.clear();
         JsonArray actions = root.has("actions") && root.get("actions").isJsonArray() ? root.getAsJsonArray("actions") : new JsonArray();
@@ -303,33 +308,33 @@ public final class Advisor {
             }
             JsonObject action = element.getAsJsonObject();
             String type = string(action, "type").toLowerCase(Locale.ROOT);
-            String result;
+            JournalText.Argument result;
             try {
                 result = act(level, type, action);
             } catch (RuntimeException e) {
-                result = "rejected: " + e.getMessage();
+                result = argument("smartcolony.advisor.result.rejected", String.valueOf(e.getMessage()));
             }
-            feedback.add(type + " -> " + result);
-            colony.journal(level, "advisor " + type + ": " + result);
+            feedback.add(type + " -> " + result.english());
+            colony.journal(level, "smartcolony.journal.advisor_action", localized(type, "smartcolony.advisor.action." + type), result);
         }
         colony.markDirty();
     }
 
-    private String act(ServerLevel level, String type, JsonObject action) {
+    private JournalText.Argument act(ServerLevel level, String type, JsonObject action) {
         SmartColonyConfig config = SmartColonyConfig.get();
         return switch (type) {
-            case "roles" -> config.aiCanAssignRoles ? roles(level, action) : "rejected: roles are disabled in the config";
-            case "build" -> config.aiCanBuild ? build(level, action) : "rejected: building is disabled in the config";
-            case "rescue" -> config.aiCanRescue ? rescue(level, action) : "rejected: rescue is disabled in the config";
-            case "craft" -> config.aiCanCraft ? craft(level, action) : "rejected: crafting is disabled in the config";
-            case "note" -> "noted";
-            default -> "rejected: unknown action";
+            case "roles" -> config.aiCanAssignRoles ? roles(level, action) : argument("smartcolony.advisor.result.roles_disabled");
+            case "build" -> config.aiCanBuild ? build(level, action) : argument("smartcolony.advisor.result.build_disabled");
+            case "rescue" -> config.aiCanRescue ? rescue(level, action) : argument("smartcolony.advisor.result.rescue_disabled");
+            case "craft" -> config.aiCanCraft ? craft(level, action) : argument("smartcolony.advisor.result.craft_disabled");
+            case "note" -> argument("smartcolony.advisor.result.noted");
+            default -> argument("smartcolony.advisor.result.unknown_action");
         };
     }
 
-    private String roles(ServerLevel level, JsonObject action) {
+    private JournalText.Argument roles(ServerLevel level, JsonObject action) {
         if (!action.has("targets") || !action.get("targets").isJsonObject()) {
-            return "rejected: targets missing";
+            return argument("smartcolony.advisor.result.targets_missing");
         }
         Map<Role, Integer> targets = new EnumMap<>(Role.class);
         for (Map.Entry<String, JsonElement> entry : action.getAsJsonObject("targets").entrySet()) {
@@ -340,36 +345,37 @@ public final class Advisor {
             targets.put(role, Math.max(0, entry.getValue().getAsInt()));
         }
         if (targets.isEmpty()) {
-            return "rejected: no known roles";
+            return argument("smartcolony.advisor.result.no_roles");
         }
         if (targets.size() > 3) {
-            return "rejected: steer at most 3 roles at once, the colony balances the rest";
+            return argument("smartcolony.advisor.result.too_many_roles");
         }
         roleTargets = targets;
         rolesUntil = level.getGameTime() + 2L * SmartColonyConfig.get().aiIntervalTicks;
         colony.planRoles(level);
-        return "role targets set " + targets;
+        return argument("smartcolony.advisor.result.roles_set", String.valueOf(targets));
     }
 
-    private String build(ServerLevel level, JsonObject action) {
+    private JournalText.Argument build(ServerLevel level, JsonObject action) {
         String blueprint = string(action, "blueprint");
         boolean staged = org.lts.smartcolony.core.Staged.isFamily(blueprint);
         if (!staged && !Blueprints.IDS.contains(blueprint)) {
-            return "rejected: unknown blueprint " + blueprint;
+            return argument("smartcolony.advisor.result.unknown_blueprint", blueprint);
         }
         if (colony.construction().projects().size() >= 3) {
-            return "rejected: already 3 building sites";
+            return argument("smartcolony.advisor.result.sites_busy");
         }
         if (staged || org.lts.smartcolony.core.Staged.isStaged(blueprint)) {
             org.lts.smartcolony.core.Staged.Failure failure = colony.construction().orderStaged(level, blueprint);
             return switch (failure) {
-                case NONE -> "site planned for " + colony.data().projects.getLast().building.blueprint;
-                case BUSY -> "rejected: this building already has a stage under construction";
-                case COMPLETE -> "rejected: this building is already at its final stage";
-                case WRONG_STAGE -> "rejected: only the next stage can be ordered; use the family name " + org.lts.smartcolony.core.Staged.familyOf(blueprint);
-                case IRON_AGE -> "rejected: the next town hall stage needs the iron age";
-                case NO_SITE -> "rejected: no free flat land";
-                case NOT_STAGED -> "rejected: unknown blueprint " + blueprint;
+                case NONE -> argument("smartcolony.advisor.result.site_planned", localized(colony.data().projects.getLast().building.blueprint,
+                        "smartcolony.building." + colony.data().projects.getLast().building.blueprint));
+                case BUSY -> argument("smartcolony.advisor.result.site_under_construction");
+                case COMPLETE -> argument("smartcolony.advisor.result.site_complete");
+                case WRONG_STAGE -> argument("smartcolony.advisor.result.site_wrong_stage", org.lts.smartcolony.core.Staged.familyOf(blueprint));
+                case IRON_AGE -> argument("smartcolony.advisor.result.site_iron_age");
+                case NO_SITE -> argument("smartcolony.advisor.result.site_no_land");
+                case NOT_STAGED -> argument("smartcolony.advisor.result.unknown_blueprint", blueprint);
             };
         }
         BlockPos hint = null;
@@ -379,18 +385,19 @@ public final class Advisor {
             BlockPos center = colony.center();
             double distance = Math.hypot(x - center.getX(), z - center.getZ());
             if (distance > colony.data().radius + 28) {
-                return "rejected: location is too far from the colony";
+                return argument("smartcolony.advisor.result.site_too_far");
             }
             hint = new BlockPos(x, center.getY(), z);
         }
         boolean ok = colony.construction().forceProject(level, blueprint, hint);
-        return ok ? "site planned for " + blueprint : "rejected: no free flat land" + (hint == null ? "" : " near the hint");
+        return ok ? argument("smartcolony.advisor.result.site_planned", localized(blueprint, "smartcolony.building." + blueprint))
+                : argument(hint == null ? "smartcolony.advisor.result.site_no_land" : "smartcolony.advisor.result.site_no_land_near");
     }
 
-    private String rescue(ServerLevel level, JsonObject action) {
+    private JournalText.Argument rescue(ServerLevel level, JsonObject action) {
         String id = string(action, "villager").toLowerCase(Locale.ROOT);
         if (id.length() < 4) {
-            return "rejected: villager id too short";
+            return argument("smartcolony.advisor.result.id_too_short");
         }
         for (Map.Entry<UUID, Colonist> entry : colony.colonists().entrySet()) {
             if (!entry.getKey().toString().startsWith(id) || !(level.getEntity(entry.getKey()) instanceof Villager villager)) {
@@ -400,34 +407,37 @@ public final class Advisor {
             String status = colonist.describe(level);
             if (!lastStuck.contains(entry.getKey().toString().substring(0, 8)) && colonist.mover().failures() < 2
                     && !status.contains("lost") && !status.contains("stuck")) {
-                return "rejected: villager is not stuck";
+                return argument("smartcolony.advisor.result.villager_not_stuck");
             }
             if (Mover.rescue(level, villager, colony.depot().above())) {
                 colonist.mover().reset();
                 colony.data().bump("advisor_rescues", 1);
-                return "moved to the storage";
+                return argument("smartcolony.advisor.result.villager_rescued");
             }
-            return "rejected: no free spot at the storage";
+            return argument("smartcolony.advisor.result.storage_no_space");
         }
-        return "rejected: no such villager";
+        return argument("smartcolony.advisor.result.unknown_villager");
     }
 
-    private String craft(ServerLevel level, JsonObject action) {
+    private JournalText.Argument craft(ServerLevel level, JsonObject action) {
         String item = Ids.path(string(action, "item"));
         if (item.equals("bed")) {
             item = "white_bed";
         }
         int count = action.has("count") ? action.get("count").getAsInt() : 1;
         if (!CRAFTABLE.contains(item) && !item.endsWith("_bed")) {
-            return "rejected: " + item + " is not on the craft list";
+            return argument("smartcolony.advisor.result.craft_not_allowed", localized(item, ItemIds.name(item)));
         }
         count = Math.max(1, Math.min(16, count));
         String id = Ids.mc(item);
         int have = colony.stockOf(level, found -> found.equals(id));
         if (have >= 4) {
-            return "rejected: the storage already holds " + have + " " + item;
+            return argument("smartcolony.advisor.result.craft_stocked", have, localized(item, ItemIds.name(item)));
         }
-        return colony.produce(level, Ids.mc(item), count) ? "crafted " + count + " " + item : "rejected: not enough materials for " + item;
+        var itemName = localized(item, ItemIds.name(item));
+        return colony.produce(level, Ids.mc(item), count)
+                ? argument("smartcolony.advisor.result.craft_done", count, itemName)
+                : argument("smartcolony.advisor.result.craft_no_materials", itemName);
     }
 
     private static String string(JsonObject object, String key) {

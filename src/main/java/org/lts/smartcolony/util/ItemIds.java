@@ -1,6 +1,7 @@
 package org.lts.smartcolony.util;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +33,11 @@ public final class ItemIds {
             return ItemStack.EMPTY;
         }
         return new ItemStack(item, count);
+    }
+
+    public static Component name(String id) {
+        ItemStack stack = stack(id, 1);
+        return stack.isEmpty() ? Component.literal(id) : stack.getHoverName();
     }
 
     public static String potion(ItemStack stack) {
