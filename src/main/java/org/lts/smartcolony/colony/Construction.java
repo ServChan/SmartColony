@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
@@ -176,7 +178,7 @@ public final class Construction {
         boolean bedBlocked = woolShort && data().projects.stream().anyMatch(p -> p.phase.equals("reserve")
                 && p.required.keySet().stream().anyMatch(id -> Ids.path(id).endsWith("_bed")));
         if (bedBlocked && forceProject(level, "pen")) {
-            colony.journal(level, "houses wait for beds and there is no wool: planned a pen first");
+            colony.journal(level, "smartcolony.journal.pen_before_beds");
         }
     }
 
@@ -557,8 +559,11 @@ public final class Construction {
         data().projects.add(project);
         recomputeRequired(level, project);
         markFootprint(level, project);
-        colony.journal(level, "planned " + need + " at " + project.building.origin
-                + (data().projects.size() > 1 ? " alongside " + (data().projects.size() - 1) + " other sites" : ""));
+        colony.journal(level, "smartcolony.journal.construction_planned", localized(need, "smartcolony.building." + need), project.building.origin,
+                data().projects.size() > 1
+                    ? localized(" alongside " + (data().projects.size() - 1) + " other sites",
+                            "smartcolony.journal.construction_other_sites", data().projects.size() - 1)
+                    : "");
         if (TownHall.stageOf(need) > 0) {
             colony.notify(level, Component.translatable("smartcolony.chat.townhall_planned", TownHall.stageOf(need)));
         }
@@ -700,7 +705,7 @@ public final class Construction {
                     need = mixedNeed;
                     plan = mixedPlan;
                     data().bump("mixed_wood", 1);
-                    colony.journal(level, project.building.blueprint + " mixes wood: " + mixed.values());
+                    colony.journal(level, "smartcolony.journal.construction_mixed_wood", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), mixed.values());
                 } else {
                     project.swaps = before;
                     recomputeRequired(level, project);
@@ -719,7 +724,7 @@ public final class Construction {
                 rt(project).clearList = null;
                 missing = new TreeMap<>();
                 status = "building " + project.building.blueprint;
-                colony.journal(level, "materials reserved for " + project.building.blueprint);
+                colony.journal(level, "smartcolony.journal.construction_reserved", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint));
                 colony.notify(level, Component.translatable("smartcolony.chat.build_start",
                         Component.translatable("smartcolony.building." + project.building.blueprint)));
                 colony.markDirty();
@@ -741,7 +746,8 @@ public final class Construction {
         status = "waiting for materials: " + lack;
         String richer = chooseWood(level);
         if (!project.upgrade && !richer.equals(project.building.wood) && woodStock(stock, richer) > woodStock(stock, project.building.wood) * 3 / 2 + 16) {
-            colony.journal(level, project.building.blueprint + " switched from " + project.building.wood + " to " + richer);
+            colony.journal(level, "smartcolony.journal.construction_changed_wood", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint),
+                    project.building.wood, richer);
             project.building.wood = richer;
             project.swaps.keySet().removeIf(MaterialSwaps::isWoodItem);
             recomputeRequired(level, project);
@@ -756,7 +762,7 @@ public final class Construction {
             String wood = chooseWood(level);
             for (String candidate : decideNeeds(level)) {
                 if (!candidate.equals(project.building.blueprint) && satisfiable(level, candidate, wood)) {
-                    colony.journal(level, "postponed " + project.building.blueprint + ", " + candidate + " can be built now");
+                    colony.journal(level, "smartcolony.journal.construction_postponed", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), localized(candidate, "smartcolony.building." + candidate));
                     cooldown.put(project.building.blueprint, level.getGameTime() + 6000);
                     drop(project);
                     missing = new TreeMap<>();
@@ -767,7 +773,7 @@ public final class Construction {
             }
         }
         if (waited > 24000L * 3 && !project.building.kind.equals("house")) {
-            colony.journal(level, "gave up waiting for " + project.building.blueprint);
+            colony.journal(level, "smartcolony.journal.construction_abandoned", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint));
             cooldown.put(project.building.blueprint, level.getGameTime() + 24000L);
             drop(project);
             missing = new TreeMap<>();
@@ -846,8 +852,7 @@ public final class Construction {
         missing = new TreeMap<>(project.deferred);
         project.deferred.keySet().forEach(colony::request);
         status = "building " + project.building.blueprint;
-        colony.journal(level, "started " + project.building.blueprint + " with " + ready + " of " + total
-                + " blocks in hand, the rest is fetched as the walls go up");
+        colony.journal(level, "smartcolony.journal.construction_started_partial", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), ready, total);
         colony.notify(level, Component.translatable("smartcolony.chat.build_start",
                 Component.translatable("smartcolony.building." + project.building.blueprint)));
         data().bump("progressive_starts", 1);
@@ -881,7 +886,7 @@ public final class Construction {
         missing = new TreeMap<>(late);
         late.keySet().forEach(colony::request);
         status = "building " + project.building.blueprint;
-        colony.journal(level, "started " + project.building.blueprint + " without " + late + ", they will be placed last");
+        colony.journal(level, "smartcolony.journal.construction_started_without", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), late);
         colony.notify(level, Component.translatable("smartcolony.chat.build_start",
                 Component.translatable("smartcolony.building." + project.building.blueprint)));
         data().bump("late_starts", 1);
@@ -1029,13 +1034,13 @@ public final class Construction {
                 continue;
             }
             if (!seen.add(id) && (project.phase.equals("reserve") || project.phase.equals("clear") && project.cursor == 0)) {
-                colony.journal(level, "dropped a duplicate " + id + " site at " + project.building.origin);
+                colony.journal(level, "smartcolony.journal.construction_duplicate", localized(id, "smartcolony.building." + id), project.building.origin);
                 abandon(level, project);
                 cooldown.remove(id);
                 continue;
             }
             if (TreeFarmPlan.ID.equals(id) && project.phase.equals("reserve") && !nurseryStillWanted(level)) {
-                colony.journal(level, "dropped the tree nursery site: the colony is too small for it yet");
+                colony.journal(level, "smartcolony.journal.nursery_too_early");
                 abandon(level, project);
             }
         }
@@ -1262,7 +1267,8 @@ public final class Construction {
         data().projects.add(project);
         recomputeRequired(level, project);
         markFootprint(level, project);
-        colony.journal(level, "planned " + blueprintId + " at " + project.building.origin + " near " + anchor.toShortString());
+        colony.journal(level, "smartcolony.journal.construction_planned_near", localized(blueprintId, "smartcolony.building." + blueprintId), project.building.origin,
+                anchor.toShortString());
         colony.markDirty();
         reserve(level, project);
         return true;
@@ -1679,8 +1685,8 @@ public final class Construction {
                     List<BlockPos> sorted = new ArrayList<>(merged);
                     sorted.sort(java.util.Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed());
                     rt.clearList = sorted;
-                    colony.journal(level, "site prepared for " + project.building.blueprint + ": " + work.cut() + " blocks of earth to cut, "
-                            + work.obstacles() + " blocks of trees and mushrooms, " + work.fill().size() + " to fill on the terraces");
+                    colony.journal(level, "smartcolony.journal.construction_site_prepared", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), work.cut(),
+                            work.obstacles(), work.fill().size());
                     data().bump("terrace_cut_planned", work.cut());
                     data().bump("overgrowth_planned", work.obstacles());
                 }
@@ -1841,8 +1847,7 @@ public final class Construction {
         }
         data().orders.addAll(0, furnish);
         waiting.forEach(colony::request);
-        colony.journal(level, "handed over " + project.building.blueprint + " without " + waiting
-                + ": they are placed as soon as the storage has them");
+        colony.journal(level, "smartcolony.journal.construction_handed_over", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), waiting);
         colony.notify(level, Component.translatable("smartcolony.chat.furnish_later",
                 Component.translatable("smartcolony.building." + project.building.blueprint)));
         data().bump("handed_over_unfurnished", 1);
@@ -1867,7 +1872,7 @@ public final class Construction {
             }
             BlockState state = Earthworks.takeFill(level, colony, pos, !list.contains(pos.above()));
             if (state == null) {
-                colony.journal(level, "no dirt or stone left for the terraces of " + project.building.blueprint);
+                colony.journal(level, "smartcolony.journal.construction_no_terrace_material", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint));
                 rt.terraceFill = List.of();
                 return null;
             }
@@ -2034,7 +2039,7 @@ public final class Construction {
                 org.lts.smartcolony.work.Placer.place(level, null, load, parse(planks, 0));
                 project.crane.add(WorldUtil.pos(load));
             }
-            colony.journal(level, "crane raised over the " + building.blueprint + " site");
+            colony.journal(level, "smartcolony.journal.construction_crane", localized(building.blueprint, "smartcolony.building." + building.blueprint));
             return;
         }
     }
@@ -2114,9 +2119,9 @@ public final class Construction {
         if (Staged.isStaged(building.blueprint)) {
             TownHallBuilder.finished(level, colony, building);
         } else {
-            colony.journal(level, "finished " + building.blueprint + " at " + building.origin);
+            colony.journal(level, "smartcolony.journal.construction_finished", localized(building.blueprint, "smartcolony.building." + building.blueprint), building.origin);
             if (TreeFarmPlan.KIND.equals(building.kind)) {
-                colony.journal(level, "tree nursery ready: " + colony.treeFarm().plots(building).size() + " sapling plots");
+                colony.journal(level, "smartcolony.journal.nursery_ready", colony.treeFarm().plots(building).size());
             }
             colony.notify(level, Component.translatable("smartcolony.chat.build_done",
                     Component.translatable("smartcolony.building." + building.blueprint)));
@@ -2182,7 +2187,7 @@ public final class Construction {
             upgrade.waitingSince = level.getGameTime();
             data().projects.add(upgrade);
             recomputeRequired(level, upgrade);
-            colony.journal(level, "ordered " + blueprintId + " at " + house.origin);
+            colony.journal(level, "smartcolony.journal.construction_ordered", localized(blueprintId, "smartcolony.building." + blueprintId), house.origin);
             colony.markDirty();
             return true;
         }
@@ -2230,7 +2235,7 @@ public final class Construction {
         recomputeRequired(level, project);
         markFootprint(level, project);
         cooldown.remove(order.blueprint());
-        colony.journal(level, "ordered " + order.blueprint() + " at " + project.building.origin);
+        colony.journal(level, "smartcolony.journal.construction_ordered", localized(order.blueprint(), "smartcolony.building." + order.blueprint()), project.building.origin);
         colony.markDirty();
         reserve(level, project);
         return Staged.Failure.NONE;
@@ -2276,7 +2281,7 @@ public final class Construction {
         data().projects.add(project);
         recomputeRequired(level, project);
         innRecomputed.add(project);
-        colony.journal(level, "the town hall at " + standing.origin + " is to be rebuilt as an inn (" + standing.blueprint + ")");
+        colony.journal(level, "smartcolony.journal.hall_rebuilt", standing.origin, localized(standing.blueprint, "smartcolony.building." + standing.blueprint));
         if (!innAnnounced) {
             innAnnounced = true;
             colony.notify(level, Component.translatable("smartcolony.chat.inn_rebuild"));
@@ -2320,7 +2325,7 @@ public final class Construction {
                     TownHallBuilder.apply(house, project);
                     house.beds = project.building.beds;
                     data().bump("houses_upgraded", 1);
-                    colony.journal(level, "house upgraded to " + house.blueprint + " at " + house.origin + ": " + house.beds + " beds");
+                    colony.journal(level, "smartcolony.journal.house_upgraded", localized(house.blueprint, "smartcolony.building." + house.blueprint), house.origin, house.beds);
                     colony.notify(level, Component.translatable("smartcolony.chat.house_upgraded", house.beds));
                     colony.improvements().furnish(level, house);
                     break;

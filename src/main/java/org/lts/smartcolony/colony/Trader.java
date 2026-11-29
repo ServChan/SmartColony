@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +33,7 @@ import org.lts.smartcolony.core.TradePlanner;
 import org.lts.smartcolony.mixin.MobAccessor;
 import org.lts.smartcolony.util.ItemIds;
 import org.lts.smartcolony.util.WorldUtil;
+import org.lts.smartcolony.util.JournalText;
 
 public final class Trader {
     private static final String TAG = "smartcolony_trader";
@@ -101,7 +104,7 @@ public final class Trader {
             }
             missingTicks += 100;
             if (missingTicks >= MISSING_LIMIT) {
-                lost(level, "the trader went missing");
+                lost(level, localized("the trader went missing", "smartcolony.journal.trader_missing"));
             }
             return;
         }
@@ -129,7 +132,7 @@ public final class Trader {
         data().traderLost = 0;
         missingTicks = 0;
         data().bump("traders_hired", 1);
-        colony.journal(level, "trader hired at the market (the market building is the hiring cost, nothing is created)");
+        colony.journal(level, "smartcolony.journal.trader_hired");
         colony.notify(level, Component.translatable("smartcolony.chat.trader_hired"));
     }
 
@@ -157,7 +160,7 @@ public final class Trader {
         double distance = trader.position().distanceTo(Vec3.atCenterOf(center));
         if (distance > TELEPORT_DISTANCE) {
             trader.snapTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, trader.getYRot(), 0.0F);
-            colony.journal(level, "trader was brought back to the market");
+            colony.journal(level, "smartcolony.journal.trader_returned");
         } else if (distance > STRAY_DISTANCE) {
             trader.setWanderTarget(center);
         }
@@ -179,17 +182,17 @@ public final class Trader {
         configured.remove(UUID.fromString(data().traderId));
         data().traderId = "";
         data().traderLost = level.getGameTime();
-        colony.journal(level, "the trader died, a new one is hired in a day");
+        colony.journal(level, "smartcolony.journal.trader_died");
         colony.notify(level, Component.translatable("smartcolony.chat.trader_died"));
         colony.markDirty();
     }
 
-    private void lost(ServerLevel level, String reason) {
+    private void lost(ServerLevel level, JournalText.Argument reason) {
         configured.remove(UUID.fromString(data().traderId));
         data().traderId = "";
         data().traderLost = level.getGameTime();
         missingTicks = 0;
-        colony.journal(level, reason + ", a new one is hired in a day");
+        colony.journal(level, "smartcolony.journal.trader_rehire", reason);
         colony.markDirty();
     }
 
@@ -239,11 +242,11 @@ public final class Trader {
         if (taken < result.getCount()) {
             offer.setToOutOfStock();
             data().bump("trader_shortfalls", 1);
-            colony.journal(level, "trader shortfall: storage lacked " + (result.getCount() - taken) + " " + shortName(resultId));
+            colony.journal(level, "smartcolony.journal.trader_shortfall", (result.getCount() - taken), localized(shortName(resultId), ItemIds.name(resultId)));
         }
         data().bump("trader_trades", 1);
         String paid = costA.getCount() + " " + shortName(ItemIds.id(costA));
-        colony.journal(level, "trader: got " + paid + ", gave " + result.getCount() + " " + shortName(resultId));
+        colony.journal(level, "smartcolony.journal.trader_trade", paid, result.getCount(), localized(shortName(resultId), ItemIds.name(resultId)));
         colony.economy().market().ledger().add(new Market.Deal(ItemIds.id(costA), costA.getCount(), resultId, result.getCount(), "trader"));
         while (colony.economy().market().ledger().size() > 40) {
             colony.economy().market().ledger().removeFirst();

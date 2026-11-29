@@ -103,7 +103,7 @@ final class Gifts {
             shown++;
         }
         colony.notify(level, Component.translatable("smartcolony.chat.gift", list));
-        colony.journal(level, "took " + received.size() + " kinds of items the player left at the storage");
+        colony.journal(level, "smartcolony.journal.player_gift", received.size());
         received.clear();
     }
 }

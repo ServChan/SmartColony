@@ -166,7 +166,7 @@ public final class Bunker {
             bunker.version = BunkerPlan.VERSION;
             bunker.done = 0;
             bunker.finished = false;
-            colony.journal(level, "the bunker grows into a two-floor shelter with a hall, a kitchen and a dormitory");
+            colony.journal(level, "smartcolony.journal.bunker_expanded");
             colony.markDirty();
             return;
         }
@@ -222,7 +222,7 @@ public final class Bunker {
             }
         }
         if (best == null) {
-            colony.journal(level, "no place for a bunker: the ground near the depot is too wet, hollow or built up");
+            colony.journal(level, "smartcolony.journal.bunker_no_site");
             return false;
         }
         ColonyData.Bunker bunker = new ColonyData.Bunker();
@@ -236,8 +236,8 @@ public final class Bunker {
         colony.data().bunker = bunker;
         colony.markDirty();
         int capacity = BunkerPlan.capacity(templates());
-        colony.journal(level, "planned a bunker at " + bunker.entrance.x() + " " + bunker.entrance.y() + " " + bunker.entrance.z()
-                + ", " + best.depth() + " blocks down, room for " + capacity);
+        colony.journal(level, "smartcolony.journal.bunker_planned", bunker.entrance.x(), bunker.entrance.y(),
+                bunker.entrance.z(), best.depth(), capacity);
         colony.notify(level, Component.translatable("smartcolony.chat.bunker_planned", capacity));
         return true;
     }
@@ -643,7 +643,7 @@ public final class Bunker {
         clearWorkTorches(level);
         colony.data().bump("bunkers_built", 1);
         int capacity = BunkerPlan.capacity(templates());
-        colony.journal(level, "the bunker is ready: room for " + capacity + " under " + bunker.depth + " blocks of ground");
+        colony.journal(level, "smartcolony.journal.bunker_ready", capacity, bunker.depth);
         colony.notify(level, Component.translatable("smartcolony.chat.bunker_done", capacity));
         colony.markDirty();
     }

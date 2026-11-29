@@ -35,7 +35,7 @@ public final class IronAge {
             if (ingots > 0) {
                 data.age = Tech.IRON_AGE;
                 colony.warehouse().invalidate();
-                colony.journal(level, "the iron age begins: the forge has produced iron");
+                colony.journal(level, "smartcolony.journal.iron_age");
                 colony.notify(level, Component.translatable("smartcolony.chat.iron_age"));
                 colony.markDirty();
             }
@@ -43,7 +43,7 @@ public final class IronAge {
         }
         if (!data.forgeUpgraded && ingots >= Tech.FORGE_UPGRADE_INGOTS && colony.improvements().queueForgeUpgrade(level, forge)) {
             data.forgeUpgraded = true;
-            colony.journal(level, "the forge gets an anvil and a smithing table");
+            colony.journal(level, "smartcolony.journal.forge_equipped");
             colony.markDirty();
         }
     }

@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.IdentityHashMap;
@@ -7,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import org.lts.smartcolony.util.JournalText;
 import net.minecraft.server.level.ServerLevel;
 import org.lts.smartcolony.core.Blueprint;
 import org.lts.smartcolony.core.Blueprints;
@@ -42,7 +46,7 @@ final class SiteCheck {
         }
     }
 
-    record Report(boolean deferred, PreBuildCheck.Verdict verdict, String reason, SiteEvaluator.Result result,
+    record Report(boolean deferred, PreBuildCheck.Verdict verdict, JournalText.Argument reason, SiteEvaluator.Result result,
                   ColonyData.Project fresh, int compared, int changed) {
     }
 
@@ -130,7 +134,7 @@ final class SiteCheck {
         boolean wet = Pier.waterKind(blueprint.kind());
         Sample sample = fromWorld(level, ox, oz, sx, sz, 0, project, wet);
         if (sample.status() != Status.OK) {
-            return new Report(true, null, "footprint is not loaded", null, null, 0, 0);
+            return new Report(true, null, null, null, null, 0, 0);
         }
         int compared = 0;
         int changed = 0;
@@ -165,9 +169,10 @@ final class SiteCheck {
                 compared, changed);
     }
 
-    private static String reason(Sample sample, SiteEvaluator.Result result, boolean feasible, ColonyData.Building building,
+    private static JournalText.Argument reason(Sample sample, SiteEvaluator.Result result, boolean feasible, ColonyData.Building building,
                                  ColonyData.Project project, ColonyData.Project fresh, int changed, int compared) {
         StringBuilder out = new StringBuilder();
+        var display = Component.empty();
         int[] counts = new int[TerrainMap.Surface.values().length];
         for (TerrainMap.Column[] row : sample.columns()) {
             for (TerrainMap.Column column : row) {
@@ -178,20 +183,28 @@ final class SiteCheck {
         }
         for (TerrainMap.Surface surface : TerrainMap.Surface.values()) {
             if (counts[surface.ordinal()] > 0) {
-                out.append(counts[surface.ordinal()]).append(' ').append(surface.name().toLowerCase(java.util.Locale.ROOT)).append(" columns; ");
+                String kind = surface.name().toLowerCase(java.util.Locale.ROOT);
+                out.append(counts[surface.ordinal()]).append(' ').append(kind).append(" columns; ");
+                display.append(Component.translatable("smartcolony.journal.site_columns", counts[surface.ordinal()],
+                        Component.translatable("smartcolony.journal.site_surface." + kind))).append("; ");
             }
         }
         if (result.ok()) {
             out.append("base ").append(building.origin.y()).append(" -> ").append(result.baseY()).append(", fill ")
                     .append(project.fill.size()).append(" -> ").append(fresh == null ? project.fill.size() : fresh.fill.size());
+            display.append(Component.translatable("smartcolony.journal.site_base_fill", building.origin.y(),
+                    result.baseY(), project.fill.size(), fresh == null ? project.fill.size() : fresh.fill.size()));
         } else {
             out.append("max fill ").append(result.maxFill()).append(", max cut ").append(result.maxCut());
+            display.append(Component.translatable("smartcolony.journal.site_max_cut_fill", result.maxFill(), result.maxCut()));
         }
         if (!feasible && result.ok()) {
             out.append("; the entrance is not reachable");
+            display.append("; ").append(Component.translatable("smartcolony.journal.site_entrance"));
         }
         out.append("; ").append(changed).append(" of ").append(compared).append(" columns differ from the survey");
-        return out.toString();
+        display.append("; ").append(Component.translatable("smartcolony.journal.site_difference", changed, compared));
+        return localized(out, display);
     }
 
     Outcome enforce(ServerLevel level, ColonyData.Project project, boolean lockBase) {
@@ -269,7 +282,7 @@ final class SiteCheck {
         project.cursor = 0;
         construction.resetPlan(project);
         reserveFootprint(level, project);
-        colony.journal(level, "re-checked the " + project.building.blueprint + " site before building: plan refitted (" + report.reason() + ")");
+        colony.journal(level, "smartcolony.journal.site_rechecked", localized(project.building.blueprint, "smartcolony.building." + project.building.blueprint), report.reason());
         colony.markDirty();
         return Outcome.CHANGED;
     }
@@ -292,12 +305,12 @@ final class SiteCheck {
         ColonyData.Project moved = construction.findSite(level, blueprint, project.building.wood);
         if (moved == null) {
             if (project.reserved.isEmpty()) {
-                colony.journal(level, "the " + name + " site at " + from + " is no longer usable (" + report.reason() + ") and no other site was found; project dropped");
+                colony.journal(level, "smartcolony.journal.site_dropped", localized(name, "smartcolony.building." + name), from, report.reason());
                 construction.abandon(level, project);
                 return Outcome.CHANGED;
             }
             next.put(project, now + RETRY_TICKS * 3);
-            colony.journal(level, "the " + name + " site at " + from + " is no longer usable (" + report.reason() + "); looking for a new site");
+            colony.journal(level, "smartcolony.journal.site_resiting", localized(name, "smartcolony.building." + name), from, report.reason());
             return Outcome.WAIT;
         }
         construction.lowerCrane(level, project);
@@ -309,7 +322,7 @@ final class SiteCheck {
         construction.recomputeRequired(level, project);
         construction.resetPlan(project);
         reserveFootprint(level, project);
-        colony.journal(level, "moved " + name + " from " + from + " to " + project.building.origin + " because the land changed (" + report.reason() + ")");
+        colony.journal(level, "smartcolony.journal.site_moved", localized(name, "smartcolony.building." + name), from, project.building.origin, report.reason());
         colony.markDirty();
         return Outcome.CHANGED;
     }
@@ -333,7 +346,7 @@ final class SiteCheck {
             }
             Report report = assess(level, project, !project.phase.equals("reserve"));
             entry.addProperty("verdict", report.deferred() ? "DEFER" : report.verdict().name());
-            entry.addProperty("detail", report.reason());
+            entry.addProperty("detail", report.deferred() ? "footprint is not loaded" : report.reason().english());
             array.add(entry);
         }
         return array;

@@ -1,5 +1,7 @@
 package org.lts.smartcolony.work;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -659,7 +661,8 @@ public final class HerderJob extends Job {
                 colony().data().bump("animals_captured", 1);
                 gainXp(level, villager, 3);
                 captureCooldownUntil = level.getGameTime() + 1200;
-                colony().journal(level, "herder brought a " + Species.of(target).name().toLowerCase(java.util.Locale.ROOT) + " to the pen");
+                colony().journal(level, "smartcolony.journal.herder_pen",
+                        localized(Species.of(target).name().toLowerCase(java.util.Locale.ROOT), target.getType().getDescription()));
                 gateStep = 2;
             } else if (result == Mover.Result.FAILED) {
                 target.removeLeash();
@@ -736,8 +739,8 @@ public final class HerderJob extends Job {
             leading = false;
             gainXp(level, villager, 3);
             colony().data().bump("stable_animals_brought", 1);
-            colony().journal(level, "herder tied a " + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(horse.getType()).getPath()
-                    + " in the stable");
+            colony().journal(level, "smartcolony.journal.herder_stable",
+                    localized(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(horse.getType()).getPath(), horse.getType().getDescription()));
             captureCooldownUntil = level.getGameTime() + 1200;
             action = null;
             target = null;

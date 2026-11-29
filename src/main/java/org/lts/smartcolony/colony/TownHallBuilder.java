@@ -111,7 +111,7 @@ final class TownHallBuilder {
             return;
         }
         int stage = TownHall.stageOf(building.blueprint);
-        colony.journal(level, "inn finished: stage " + stage + " of " + TownHall.STAGES + " at " + building.origin);
+        colony.journal(level, "smartcolony.journal.inn_stage", stage, TownHall.STAGES, building.origin);
         colony.notify(level, Component.translatable("smartcolony.chat.townhall_stage", stage, TownHall.STAGES));
     }
 }

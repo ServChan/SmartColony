@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -340,7 +342,7 @@ public final class Paths {
             pick.retryAt = now + 3000L * pick.tries;
             if (pick.tries >= 4) {
                 pick.state = 2;
-                colony.journal(level, "no way found for a path to the " + pick.kind + " at " + pick.pos);
+                colony.journal(level, "smartcolony.journal.path_no_route", localized(pick.kind, "smartcolony.journal.path_target." + pick.kind), pick.pos);
             }
             colony.markDirty();
             return;
@@ -349,7 +351,9 @@ public final class Paths {
         pick.state = 1;
         d.bump("paths_planned", 1);
         if (added > 0) {
-            colony.journal(level, (pick.main ? "main street" : "path") + " planned to the " + pick.kind + " at " + pick.pos + ": " + added + " blocks");
+            colony.journal(level, "smartcolony.journal.path_planned", localized(pick.main ? "main street" : "path", pick.main ? "smartcolony.journal.path_main" : "smartcolony.journal.path_minor"),
+                    localized(pick.kind, "smartcolony.journal.path_target." + pick.kind),
+                    pick.pos, added);
         }
         colony.markDirty();
     }
@@ -654,7 +658,7 @@ public final class Paths {
             queued++;
         }
         if (queued > 0) {
-            colony.journal(level, "paving " + queued + " main street blocks with stone");
+            colony.journal(level, "smartcolony.journal.street_paving", queued);
             colony.markDirty();
         }
     }
@@ -811,7 +815,7 @@ public final class Paths {
                 d.scanDone = true;
                 d.scanRadius = radius;
                 scanMissed = false;
-                colony.journal(level, "scanned the village doors: " + doorTargets() + " doors to connect");
+                colony.journal(level, "smartcolony.journal.doors_surveyed", doorTargets());
             }
         }
         colony.markDirty();

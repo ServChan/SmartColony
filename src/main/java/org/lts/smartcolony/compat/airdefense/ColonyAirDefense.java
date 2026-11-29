@@ -124,7 +124,7 @@ public final class ColonyAirDefense {
             state.airRaidUntil = now + AIR_RAID_HOLD;
             if (now - state.lastAnnounce > ANNOUNCE_GAP) {
                 state.lastAnnounce = now;
-                colony.journal(level, "air raid: radar tracks " + state.threats + " flying targets over the village");
+                colony.journal(level, "smartcolony.journal.air_alarm", state.threats);
                 colony.notify(level, Component.translatable("smartcolony.chat.air_alarm", state.threats));
                 colony.data().bump("air_raids", 1);
             }
@@ -185,7 +185,7 @@ public final class ColonyAirDefense {
         }
         if (total > 0) {
             colony.data().bump("air_defense_supplied", total);
-            colony.journal(level, "air defense: carried " + delivered + " from the storehouse to the batteries");
+            colony.journal(level, "smartcolony.journal.air_defense_supplied", delivered);
             colony.markDirty();
         }
     }

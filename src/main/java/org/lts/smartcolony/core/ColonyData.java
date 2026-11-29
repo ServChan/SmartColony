@@ -1,5 +1,6 @@
 package org.lts.smartcolony.core;
 
+import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -27,6 +28,7 @@ public final class ColonyData {
     public Map<String, Integer> reputation = new LinkedHashMap<>();
     public double[] threat = new double[ThreatMap.SECTORS];
     public List<String> journal = new ArrayList<>();
+    public Map<String, JsonElement> journalTranslations = new LinkedHashMap<>();
     public Map<String, Integer> stats = new LinkedHashMap<>();
     public List<Pos> torches = new ArrayList<>();
     public List<Pos> roads = new ArrayList<>();
@@ -388,9 +390,20 @@ public final class ColonyData {
     }
 
     public void log(long gameTime, String line) {
-        journal.add(gameTime + " " + line);
+        log(gameTime, line, null);
+    }
+
+    public void log(long gameTime, String line, JsonElement translation) {
+        String entry = gameTime + " " + line;
+        journal.add(entry);
+        if (translation != null) {
+            journalTranslations.put(entry, translation);
+        }
         while (journal.size() > 60) {
-            journal.removeFirst();
+            String removed = journal.removeFirst();
+            if (!journal.contains(removed)) {
+                journalTranslations.remove(removed);
+            }
         }
     }
 

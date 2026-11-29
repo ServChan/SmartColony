@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -108,7 +110,7 @@ public final class Defense {
         hideAll(level, now + 400);
         if (now - lastAnnounce > 12000) {
             lastAnnounce = now;
-            colony.journal(level, "alarm: " + intruder.getType().toShortString() + " inside the village");
+            colony.journal(level, "smartcolony.journal.intruder", localized(intruder.getType().toShortString(), intruder.getType().getDescription()));
             colony.notify(level, Component.translatable("smartcolony.chat.alarm", intruder.getDisplayName()));
         }
     }
@@ -125,7 +127,7 @@ public final class Defense {
             hideAll(level, now + SEVERE_HOLD);
             if (now - lastWarAnnounce > 6000) {
                 lastWarAnnounce = now;
-                colony.journal(level, "raiders from " + enemy.data().name + " are on their way, everyone goes into hiding");
+                colony.journal(level, "smartcolony.journal.raiders_coming", enemy.data().name);
                 colony.notify(level, Component.translatable("smartcolony.chat.war_alarm", enemy.data().name));
             }
             return;
@@ -150,7 +152,7 @@ public final class Defense {
             hideAll(level, now + SEVERE_HOLD);
             if (now - lastSiegeAnnounce > 6000) {
                 lastSiegeAnnounce = now;
-                colony.journal(level, "siege: " + hostile + " monsters around the village, everyone goes into hiding");
+                colony.journal(level, "smartcolony.journal.siege", hostile);
                 colony.notify(level, Component.translatable("smartcolony.chat.siege_alarm", hostile));
             }
             return;
@@ -160,7 +162,7 @@ public final class Defense {
             hideAll(level, now + SEVERE_HOLD);
             if (now - lastStormAnnounce > 12000) {
                 lastStormAnnounce = now;
-                colony.journal(level, "thunderstorm: everyone waits it out under a roof");
+                colony.journal(level, "smartcolony.journal.thunderstorm");
                 colony.notify(level, Component.translatable("smartcolony.chat.storm_alarm"));
             }
         }
@@ -241,13 +243,13 @@ public final class Defense {
             raidDeathsBefore = colony.data().stat("deaths");
             raidMembersBefore = colony.colonists().size();
             colony.data().bump("raids", 1);
-            colony.journal(level, "raid: pillagers are attacking the village, everyone takes cover");
+            colony.journal(level, "smartcolony.journal.raid_start");
             colony.notify(level, Component.translatable("smartcolony.chat.raid_start"));
         }
         if (live) {
             if (raid.getGroupsSpawned() > raidWave) {
                 raidWave = raid.getGroupsSpawned();
-                colony.journal(level, "raid: wave " + raidWave + " arrives");
+                colony.journal(level, "smartcolony.journal.raid_wave", raidWave);
             }
             alarmUntil = now + 400;
             if (now - lastRing >= 200 && level.getBlockState(colony.center()).getBlock() instanceof net.minecraft.world.level.block.BellBlock bell) {
@@ -267,8 +269,9 @@ public final class Defense {
         if (won) {
             colony.data().bump("raids_won", 1);
         }
-        colony.journal(level, "raid over after " + (now - raidStarted) / 20 + "s: " + (won ? "the village held" : "the village fell")
-                + ", lost " + lost + " of " + raidMembersBefore + "; inspecting the damage");
+        colony.journal(level, "smartcolony.journal.raid_end", (now - raidStarted) / 20,
+                localized(won ? "the village held" : "the village fell",
+                        won ? "smartcolony.journal.raid_held" : "smartcolony.journal.raid_fell"), lost, raidMembersBefore);
         colony.notify(level, Component.translatable(won ? "smartcolony.chat.raid_won" : "smartcolony.chat.raid_lost", lost));
         colony.improvements().inspectNow(level);
         colony.markDirty();
@@ -411,7 +414,7 @@ public final class Defense {
             for (Villager villager : colony.loadedVillagers(level)) {
                 villager.getGossips().add(player.getUUID(), GossipType.MAJOR_NEGATIVE, 25);
             }
-            colony.journal(level, player.getName().getString() + " declared an enemy of the colony");
+            colony.journal(level, "smartcolony.journal.enemy_declared", player.getName().getString());
             player.sendSystemMessage(Component.translatable("smartcolony.chat.prefix", colony.data().name).append(" ")
                     .append(Component.translatable("smartcolony.chat.enemy")));
             scan(level);
@@ -425,7 +428,7 @@ public final class Defense {
                     golem.stopBeingAngry();
                 }
             }
-            colony.journal(level, player.getName().getString() + " is no longer an enemy");
+            colony.journal(level, "smartcolony.journal.enemy_forgiven", player.getName().getString());
             player.sendSystemMessage(Component.translatable("smartcolony.chat.prefix", colony.data().name).append(" ")
                     .append(Component.translatable("smartcolony.chat.forgiven")));
         }

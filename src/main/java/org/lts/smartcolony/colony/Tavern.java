@@ -294,7 +294,7 @@ public final class Tavern {
         }
         if (spawned > 0) {
             data().bump("travellers_seen", spawned);
-            colony.journal(level, spawned + " travellers are coming to the tavern");
+            colony.journal(level, "smartcolony.journal.travellers_arriving", spawned);
             colony.notify(level, Component.translatable("smartcolony.chat.traveller_arrived", spawned));
         }
     }
@@ -424,7 +424,7 @@ public final class Tavern {
         }
         data().bump("travellers_settled", 1);
         level.sendParticles(ParticleTypes.HEART, villager.getX(), villager.getY() + 2.0, villager.getZ(), 6, 0.4, 0.4, 0.4, 0.0);
-        colony.journal(level, "a traveller decided to stay in the colony");
+        colony.journal(level, "smartcolony.journal.traveller_settled");
         colony.notify(level, Component.translatable("smartcolony.chat.traveller_settled"));
     }
 
@@ -433,7 +433,7 @@ public final class Tavern {
         guest.until = now + LEAVE_LIMIT;
         guest.mover.reset();
         data().bump("travellers_left", 1);
-        colony.journal(level, "a traveller moved on");
+        colony.journal(level, "smartcolony.journal.traveller_left");
     }
 
     private boolean leaving(ServerLevel level, Villager villager, Guest guest, long now) {

@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ import org.lts.smartcolony.core.Role;
 import org.lts.smartcolony.util.WorldUtil;
 import org.lts.smartcolony.work.Colonist;
 import org.lts.smartcolony.work.Job;
+import org.lts.smartcolony.util.JournalText;
 
 public final class Outposts {
     public enum Type {
@@ -162,11 +165,11 @@ public final class Outposts {
 
     private final java.util.Map<String, Integer> misses = new java.util.HashMap<>();
 
-    private void missed(ServerLevel level, String kind, long now, String note) {
+    private void missed(ServerLevel level, String kind, long now, String key) {
         int count = misses.merge(kind, 1, Integer::sum);
         retryAt.put(kind, now + PorterPlan.retryDelay(RETRY_TICKS, count));
         if (count == 1) {
-            colony.journal(level, note);
+            colony.journal(level, key);
         }
     }
 
@@ -190,7 +193,7 @@ public final class Outposts {
                     misses.remove(PorterPlan.MINE);
                     return;
                 }
-                missed(level, PorterPlan.MINE, now, "no site for an outpost near the mine, will retry later");
+                missed(level, PorterPlan.MINE, now, "smartcolony.journal.outpost_no_site_mine");
             }
         }
         if (ready(PorterPlan.FOREST, now) && PorterPlan.forestFar(treeSamples, treeAverage())) {
@@ -205,7 +208,7 @@ public final class Outposts {
                 misses.remove(PorterPlan.FOREST);
                 return;
             }
-            missed(level, PorterPlan.FOREST, now, "no site for an outpost at the forest edge, will retry later");
+            missed(level, PorterPlan.FOREST, now, "smartcolony.journal.outpost_no_site_forest");
         }
     }
 
@@ -226,7 +229,7 @@ public final class Outposts {
         if (!forMine) {
             resetTrees();
         }
-        colony.journal(level, "outpost (" + outpost.kind + ") ready at " + outpost.door + " with " + outpost.containers.size() + " barrels");
+        colony.journal(level, "smartcolony.journal.outpost_ready", localized(outpost.kind, "smartcolony.journal.outpost_kind." + outpost.kind), outpost.door, outpost.containers.size());
         colony.markDirty();
     }
 
@@ -307,12 +310,12 @@ public final class Outposts {
         outpost.strikes++;
         outpost.blockedUntil = level.getGameTime() + BLOCK_TICKS * outpost.strikes;
         if (outpost.strikes >= MAX_STRIKES) {
-            drop(level, outpost, "nobody could reach it", false);
+            drop(level, outpost, localized("nobody could reach it", "smartcolony.journal.outpost_unreachable"), false);
         }
         colony.markDirty();
     }
 
-    private void drop(ServerLevel level, ColonyData.Outpost outpost, String reason, boolean broken) {
+    private void drop(ServerLevel level, ColonyData.Outpost outpost, JournalText.Argument reason, boolean broken) {
         data().outposts.remove(outpost);
         claims.values().removeIf(task -> task.outpost() == outpost);
         if (broken) {
@@ -321,7 +324,7 @@ public final class Outposts {
         retryAt.remove(outpost.kind);
         colony.warehouse().invalidate();
         data().bump("outposts_dropped", 1);
-        colony.journal(level, "outpost at " + outpost.door + " dropped: " + reason);
+        colony.journal(level, "smartcolony.journal.outpost_dropped", outpost.door, reason);
         colony.markDirty();
     }
 
@@ -336,16 +339,17 @@ public final class Outposts {
             outpost.containers.removeIf(pos -> WorldUtil.loaded(level, WorldUtil.bp(pos)) && Warehouse.container(level, WorldUtil.bp(pos)) == null);
             if (outpost.containers.size() != before) {
                 colony.warehouse().invalidate();
-                colony.journal(level, "outpost at " + outpost.door + " lost " + (before - outpost.containers.size()) + " barrels");
+                colony.journal(level, "smartcolony.journal.outpost_lost_barrels", outpost.door,
+                        (before - outpost.containers.size()));
                 colony.markDirty();
             }
             if (outpost.containers.isEmpty()) {
-                drop(level, outpost, "its containers no longer exist", true);
+                drop(level, outpost, localized("its containers no longer exist", "smartcolony.journal.outpost_no_containers"), true);
                 continue;
             }
             boolean idle = now - outpost.lastUse > STALE_TICKS && colony.warehouse().outpostItems(level, outpost) == 0;
             if (idle && !stillWanted(outpost)) {
-                drop(level, outpost, "not used for a long time", false);
+                drop(level, outpost, localized("not used for a long time", "smartcolony.journal.outpost_idle"), false);
             }
         }
     }

@@ -94,16 +94,16 @@ final class Caravans {
             }
             if (from.embassy().sendCaravan(level, to, caravan.goods)) {
                 from.data().bump("caravans_sent", 1);
-                from.journal(level, "a carrier set out for " + to.data().name + " with " + caravan.goods);
+                from.journal(level, "smartcolony.journal.carrier_sent", to.data().name, caravan.goods);
                 Embassy.tell(level, from, to, Component.translatable("smartcolony.diplomacy.caravan_walking", from.data().name, to.data().name));
                 from.markDirty();
                 return;
             }
             to.data().caravans.add(caravan);
             from.data().bump("caravans_sent", 1);
-            from.journal(level, "caravan left for " + to.data().name + " with " + caravan.goods);
+            from.journal(level, "smartcolony.journal.caravan_sent", to.data().name, caravan.goods);
             from.notify(level, Component.translatable("smartcolony.chat.caravan_sent", to.data().name, (caravan.arrives - now) / 20));
-            to.journal(level, "a caravan from " + from.data().name + " is on its way");
+            to.journal(level, "smartcolony.journal.caravan_on_way", from.data().name);
             from.markDirty();
             to.markDirty();
             return;
@@ -150,7 +150,7 @@ final class Caravans {
                 if (source != null) {
                     colony.embassy().caravanArrived(level, source, delivered);
                 } else {
-                    colony.journal(level, "caravan from " + caravan.from + " unloaded " + delivered + " items");
+                    colony.journal(level, "smartcolony.journal.caravan_unloaded", caravan.from, delivered);
                     colony.notify(level, Component.translatable("smartcolony.chat.caravan_arrived", caravan.from, delivered));
                     colony.data().bump("caravans_received", 1);
                     colony.markDirty();

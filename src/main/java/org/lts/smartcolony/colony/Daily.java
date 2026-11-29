@@ -53,7 +53,7 @@ public final class Daily {
         if ((slot == Schedule.Slot.OFF || slot == Schedule.Slot.REST) && restDay(level) && restAnnounced != day
                 && Schedule.hour(time) >= SmartColonyConfig.get().workStart && colony.colonists().size() >= 4) {
             restAnnounced = day;
-            colony.journal(level, "day off: the village rests");
+            colony.journal(level, "smartcolony.journal.rest_day");
             colony.notify(level, Component.translatable("smartcolony.chat.rest_day"));
         }
     }
@@ -70,7 +70,7 @@ public final class Daily {
             return;
         }
         if (!Schedule.canAffordLunch(colony.foodPoints(level), adults)) {
-            colony.journal(level, "no lunch today: food is short, everyone keeps working");
+            colony.journal(level, "smartcolony.journal.no_lunch");
             colony.data().bump("lunch_skipped", 1);
             return;
         }

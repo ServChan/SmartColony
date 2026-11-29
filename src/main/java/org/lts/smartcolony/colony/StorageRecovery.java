@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -77,7 +79,7 @@ public final class StorageRecovery {
             return;
         }
         lastWarning = now;
-        colony.journal(level, "no storage containers left: waiting for a villager with logs or planks at the depot");
+        colony.journal(level, "smartcolony.journal.storage_all_lost");
         colony.notify(level, Component.translatable("smartcolony.chat.storage_lost"));
     }
 
@@ -96,7 +98,7 @@ public final class StorageRecovery {
         }
         if (changed) {
             colony.warehouse().invalidate();
-            colony.journal(level, "dropped storage entries whose containers no longer exist");
+            colony.journal(level, "smartcolony.journal.storage_entries_dropped");
             colony.markDirty();
         }
         return remaining == 0;
@@ -151,8 +153,8 @@ public final class StorageRecovery {
             }
         }
         colony.data().bump("storage_rebuilt", 1);
-        colony.journal(level, "all storage containers were lost: a villager crafted a chest from " + ChestCraft.PLANKS_PER_CHEST
-                + " planks and placed it at " + spot.toShortString());
+        colony.journal(level, "smartcolony.journal.storage_emergency_chest", ChestCraft.PLANKS_PER_CHEST,
+                spot.toShortString());
         colony.notify(level, Component.translatable("smartcolony.chat.storage_rebuilt"));
         colony.markDirty();
     }
@@ -212,8 +214,8 @@ public final class StorageRecovery {
         colony.data().storage.computeIfAbsent(fullest, key -> new ArrayList<>()).add(WorldUtil.pos(spot));
         colony.warehouse().invalidate();
         colony.data().bump("storage_expanded", 1);
-        colony.journal(level, "storage was full: added a " + Ids.path(item) + " for " + fullest.name().toLowerCase(java.util.Locale.ROOT)
-                + " at " + spot.toShortString());
+        colony.journal(level, "smartcolony.journal.storage_expanded", localized(Ids.path(item), ItemIds.name(item)),
+                localized(fullest.name().toLowerCase(java.util.Locale.ROOT), "smartcolony.storage." + fullest.key()), spot.toShortString());
         colony.markDirty();
     }
 }

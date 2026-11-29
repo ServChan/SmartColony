@@ -400,7 +400,7 @@ public final class Colonist {
                 }
             }
             if (home) {
-                colony.journal(level, "a new settler arrived with the scout");
+                colony.journal(level, "smartcolony.journal.settler_arrived");
                 colony.data().bump("settlers_recruited", 1);
             }
             return false;

@@ -1,5 +1,7 @@
 package org.lts.smartcolony.work;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.Comparator;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -70,7 +72,7 @@ final class Mission {
         colonist.mover().screen(Mover.SCREEN_OFF);
         Colony target = ColonyManager.byId(mission.target);
         if (target == null && !"home".equals(mission.phase)) {
-            colony.embassy().abandoned(level, mission, "the colony is gone");
+            colony.embassy().abandoned(level, mission, localized("the colony is gone", "smartcolony.journal.mission_colony_gone"));
         }
         switch (mission.phase) {
             case "out" -> out(level, villager, mission, target, now);
@@ -124,11 +126,11 @@ final class Mission {
     private void out(ServerLevel level, Villager villager, ColonyData.Mission mission, Colony target, long now) {
         Colony colony = colonist.colony();
         if (now - mission.started > OUT_LIMIT) {
-            colony.embassy().abandoned(level, mission, "the road took too long");
+            colony.embassy().abandoned(level, mission, localized("the road took too long", "smartcolony.journal.mission_road_timeout"));
             return;
         }
         if (Embassy.RAID.equals(mission.kind) && !colony.embassy().relationAtWar(target)) {
-            colony.embassy().abandoned(level, mission, "peace was made");
+            colony.embassy().abandoned(level, mission, localized("peace was made", "smartcolony.journal.mission_peace_made"));
             return;
         }
         BlockPos goal = colony.embassy().destination(mission, target);
@@ -145,7 +147,7 @@ final class Mission {
         if (result == Mover.Result.MOVING && "waiting for chunk".equals(colonist.mover().note())) {
             if (++chunkWait > CHUNK_PATIENCE) {
                 chunkWait = 0;
-                colony.embassy().abandoned(level, mission, "the road runs through land nobody walks");
+                colony.embassy().abandoned(level, mission, localized("the road runs through land nobody walks", "smartcolony.journal.mission_road_forbidden"));
                 return;
             }
         } else {
@@ -159,7 +161,7 @@ final class Mission {
                 colony.embassy().arrived(level, mission, villager, target);
             }
         } else if (result == Mover.Result.FAILED && ++mission.failures >= MAX_FAILURES) {
-            colony.embassy().abandoned(level, mission, "no way through");
+            colony.embassy().abandoned(level, mission, localized("no way through", "smartcolony.journal.mission_route_blocked"));
         }
     }
 
@@ -303,13 +305,13 @@ final class Mission {
     private void raid(ServerLevel level, Villager villager, ColonyData.Mission mission, Colony target, long now) {
         Colony colony = colonist.colony();
         if (!colony.embassy().relationAtWar(target)) {
-            colony.embassy().abandoned(level, mission, "peace was made");
+            colony.embassy().abandoned(level, mission, localized("peace was made", "smartcolony.journal.mission_peace_made"));
             return;
         }
         float health = villager.getHealth() / villager.getMaxHealth();
         if (health < SmartColonyConfig.get().guardRetreatHealth || now - mission.started > OUT_LIMIT + RAID_LIMIT
                 || golemNear(level, villager)) {
-            colony.embassy().abandoned(level, mission, health < SmartColonyConfig.get().guardRetreatHealth ? "wounded" : "driven off");
+            colony.embassy().abandoned(level, mission, health < SmartColonyConfig.get().guardRetreatHealth ? localized("wounded", "smartcolony.journal.mission_wounded") : localized("driven off", "smartcolony.journal.mission_driven_off"));
             colony.data().bump("raiders_fled", 1);
             return;
         }
@@ -328,7 +330,7 @@ final class Mission {
         }
         Mover.Result result = colonist.mover().tick(level, villager, depot, 3.0, 0.7, false);
         if (result == Mover.Result.FAILED && ++mission.failures >= MAX_FAILURES) {
-            colony.embassy().abandoned(level, mission, "could not reach the storehouse");
+            colony.embassy().abandoned(level, mission, localized("could not reach the storehouse", "smartcolony.journal.mission_warehouse_unreachable"));
         }
     }
 

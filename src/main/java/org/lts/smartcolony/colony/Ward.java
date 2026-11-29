@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -134,7 +136,7 @@ public final class Ward {
 
     public void finished(ServerLevel level, ColonyData.Building building) {
         int stage = Hospital.stageOf(building.blueprint);
-        colony.journal(level, "infirmary finished: stage " + stage + " of " + Hospital.STAGES + " at " + building.origin);
+        colony.journal(level, "smartcolony.journal.infirmary_stage", stage, Hospital.STAGES, building.origin);
         colony.notify(level, Component.translatable("smartcolony.chat.infirmary_stage", stage, Hospital.STAGES));
         layoutKey = "";
     }
@@ -239,7 +241,7 @@ public final class Ward {
         colonist.hold(level, villager, now + 80, "wounded");
         assign(villager, patient);
         if (patient.critical) {
-            colony.journal(level, colonist.role().key() + " is badly hurt and is carried to the infirmary");
+            colony.journal(level, "smartcolony.journal.infirmary_rescue", localized(colonist.role().key(), "smartcolony.role." + colonist.role().key()));
         }
         colony.markDirty();
     }
@@ -293,7 +295,7 @@ public final class Ward {
             data().bump("medic_healed", 1);
             if (patient.critical) {
                 data().bump("medic_saved", 1);
-                colony.journal(level, colonist.role().key() + " recovered after a near-fatal wound");
+                colony.journal(level, "smartcolony.journal.infirmary_recovered", localized(colonist.role().key(), "smartcolony.role." + colonist.role().key()));
             }
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getY() + 1.5, villager.getZ(), 4, 0.4, 0.4, 0.4, 0.0);
         } else {
@@ -446,7 +448,7 @@ public final class Ward {
         zombie.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, CONVERSION_TICKS + 600, 0, true, false));
         ((ZombieVillagerInvoker) zombie).smartcolony$startConverting(null, CONVERSION_TICKS);
         data().bump("zombies_cured", 1);
-        colony.journal(level, "a medic began curing a zombie villager at " + zombie.blockPosition());
+        colony.journal(level, "smartcolony.journal.zombie_cure", zombie.blockPosition());
         colony.markDirty();
         return true;
     }

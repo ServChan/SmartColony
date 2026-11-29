@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -95,8 +97,8 @@ public final class Stable {
                     && colony.warehouse().take(level, Ids.mc("chest"), 1) == 1) {
                 chested.setChest(true);
                 ((AbstractHorseAccessor) chested).smartcolony$createInventory();
-                colony.journal(level, "a pack chest strapped onto a " + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
-                        .getKey(horse.getType()).getPath() + " in the stable");
+                colony.journal(level, "smartcolony.journal.pack_chest",
+                        localized(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE .getKey(horse.getType()).getPath(), horse.getType().getDescription()));
             }
             if (!known.contains(id)) {
                 known.add(id);

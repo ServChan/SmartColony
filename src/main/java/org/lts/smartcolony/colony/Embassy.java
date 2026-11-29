@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -35,6 +37,7 @@ import org.lts.smartcolony.util.ItemIds;
 import org.lts.smartcolony.util.WorldUtil;
 import org.lts.smartcolony.work.Colonist;
 import org.lts.smartcolony.work.GuardJob;
+import org.lts.smartcolony.util.JournalText;
 
 public final class Embassy {
     public static final String ENVOY = "envoy";
@@ -207,7 +210,7 @@ public final class Embassy {
             }
             ColonyData.Relation relation = relationFor(other, now);
             relation.remember(day(level), "met");
-            colony.journal(level, "met the neighbouring colony " + other.data().name + " (" + other.embassy().temper().key() + ")");
+            colony.journal(level, "smartcolony.journal.neighbor_met", other.data().name, localized(other.embassy().temper().key(), "smartcolony.diplomacy.temper." + other.embassy().temper().key()));
             if (colony.id().compareTo(other.id()) < 0) {
                 tell(level, colony, other, Component.translatable("smartcolony.diplomacy.met", other.data().name,
                         Component.translatable("smartcolony.diplomacy.temper." + other.embassy().temper().key())));
@@ -297,8 +300,9 @@ public final class Embassy {
                 shift(theirs, incident.delta());
                 relation.remember(day, "incident." + incident.key());
                 theirs.remember(day, "incident." + incident.key());
-                colony.journal(level, "incident with " + other.data().name + ": " + incident.key() + " (" + incident.delta() + ")");
-                other.journal(level, "incident with " + data().name + ": " + incident.key() + " (" + incident.delta() + ")");
+                colony.journal(level, "smartcolony.journal.diplomacy_incident", other.data().name, localized(incident.key(), "smartcolony.diplomacy.event.incident." + incident.key()),
+                        incident.delta());
+                other.journal(level, "smartcolony.journal.diplomacy_incident", data().name, localized(incident.key(), "smartcolony.diplomacy.event.incident." + incident.key()), incident.delta());
                 tell(level, colony, other, Component.translatable("smartcolony.diplomacy.incident." + incident.key(), data().name,
                         other.data().name));
                 other.markDirty();
@@ -370,7 +374,7 @@ public final class Embassy {
             letter.target = other.id();
             letter.proposal = action.key();
             letter.goods.putAll(gift);
-            colony.journal(level, "sent a messenger to " + other.data().name + " (" + action.key() + ")");
+            colony.journal(level, "smartcolony.journal.messenger_sent", other.data().name, localized(action.key(), "smartcolony.diplomacy.action." + action.key()));
             deliverEnvoy(level, letter, null, other);
             returnGoods(level, letter);
             return "messenger";
@@ -378,7 +382,8 @@ public final class Embassy {
         ColonyData.Mission mission = start(level, envoy, ENVOY, other, now);
         mission.proposal = action.key();
         mission.goods.putAll(gift);
-        colony.journal(level, "an envoy left for " + other.data().name + " (" + action.key() + (gift.isEmpty() ? "" : ", gifts " + gift) + ")");
+        colony.journal(level, "smartcolony.journal.envoy_sent", other.data().name, localized(action.key(), "smartcolony.diplomacy.action." + action.key()),
+                gift.isEmpty() ? "" : localized(", gifts " + gift, "smartcolony.journal.envoy_gifts", gift.toString()));
         tell(level, colony, other, Component.translatable("smartcolony.diplomacy.envoy_sent", data().name, other.data().name,
                 Component.translatable("smartcolony.diplomacy.action." + action.key())));
         return "envoy";
@@ -412,7 +417,7 @@ public final class Embassy {
             sent++;
         }
         if (sent > 0) {
-            colony.journal(level, sent + " villagers went to the festival in " + other.data().name);
+            colony.journal(level, "smartcolony.journal.festival_departure", sent, other.data().name);
             tell(level, colony, other, Component.translatable("smartcolony.diplomacy.visit_sent", data().name, other.data().name, sent));
         }
     }
@@ -447,7 +452,7 @@ public final class Embassy {
             }
             if (sent > 0) {
                 relation.lastAid = now;
-                colony.journal(level, sent + " guards marched to help " + ally.data().name);
+                colony.journal(level, "smartcolony.journal.aid_departure", sent, ally.data().name);
                 tell(level, colony, ally, Component.translatable("smartcolony.diplomacy.aid_sent", data().name, ally.data().name, sent));
             }
         }
@@ -490,7 +495,7 @@ public final class Embassy {
         relation.raidsMade++;
         relation.remember(day(level), "raid");
         colony.data().bump("raids_launched", 1);
-        colony.journal(level, raiders.size() + " guards set out to raid " + other.data().name);
+        colony.journal(level, "smartcolony.journal.raid_departure", raiders.size(), other.data().name);
         tell(level, colony, other, Component.translatable("smartcolony.diplomacy.raid_sent", data().name, other.data().name, raiders.size()));
         colony.markDirty();
     }
@@ -623,7 +628,7 @@ public final class Embassy {
                 theirs.remember(day(level), "visit");
                 mission.phase = "stay";
                 mission.until = now + VISIT_STAY;
-                target.journal(level, "guests from " + data().name + " came to the festival");
+                target.journal(level, "smartcolony.journal.festival_arrival", data().name);
                 target.markDirty();
             }
             case AID -> {
@@ -631,7 +636,7 @@ public final class Embassy {
                 if (mission.until <= now) {
                     mission.until = now + AID_STAY;
                 }
-                target.journal(level, "guards from " + data().name + " arrived to help");
+                target.journal(level, "smartcolony.journal.aid_arrival", data().name);
                 tell(level, target, colony, Component.translatable("smartcolony.diplomacy.aid_arrived", data().name));
             }
             default -> mission.phase = "home";
@@ -652,7 +657,7 @@ public final class Embassy {
             shift(theirs, bonus);
             mine.gifts++;
             theirs.remember(day, "gift");
-            target.journal(level, "received gifts from " + data().name + ": " + delivered + " items (+" + bonus + ")");
+            target.journal(level, "smartcolony.journal.gifts_received", data().name, delivered, bonus);
         } else {
             shift(theirs, 1);
         }
@@ -670,7 +675,7 @@ public final class Embassy {
             } else {
                 shift(mine, Diplomacy.REJECTED);
                 mine.remember(day, "rejected." + action.key());
-                colony.journal(level, target.data().name + " rejected our " + action.key());
+                colony.journal(level, "smartcolony.journal.proposal_rejected", target.data().name, localized(action.key(), "smartcolony.diplomacy.action." + action.key()));
                 tell(level, colony, target, Component.translatable("smartcolony.diplomacy.rejected", target.data().name,
                         Component.translatable("smartcolony.diplomacy.action." + action.key())));
             }
@@ -727,7 +732,7 @@ public final class Embassy {
         theirs.trades++;
         mine.remember(day(level), "caravan");
         if (delivered > 0) {
-            colony.journal(level, "caravan from " + from.data().name + " unloaded " + delivered + " items");
+            colony.journal(level, "smartcolony.journal.caravan_unloaded", from.data().name, delivered);
             colony.notify(level, Component.translatable("smartcolony.chat.caravan_arrived", from.data().name, delivered));
             colony.data().bump("caravans_received", 1);
         }
@@ -745,7 +750,7 @@ public final class Embassy {
         shift(theirs, Diplomacy.RAIDED);
         theirs.remember(day(level), "raided");
         target.data().bump("raids_suffered", 1);
-        target.journal(level, "raiders from " + data().name + " broke into the village");
+        target.journal(level, "smartcolony.journal.raid_entry", data().name);
         tell(level, target, colony, Component.translatable("smartcolony.diplomacy.raid_entered", data().name));
         target.markDirty();
     }
@@ -775,7 +780,7 @@ public final class Embassy {
         level.sendParticles(ParticleTypes.SMOKE, raider.getX(), raider.getY() + 1.0, raider.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
         if (taken > 0) {
             target.data().bump("items_plundered", taken);
-            target.journal(level, "raiders from " + data().name + " carried off " + taken + " items " + mission.goods);
+            target.journal(level, "smartcolony.journal.raid_plunder", data().name, taken, mission.goods);
             tell(level, target, colony, Component.translatable("smartcolony.diplomacy.plundered", data().name, taken));
         }
         colony.markDirty();
@@ -799,7 +804,7 @@ public final class Embassy {
             returnGoods(level, mission);
             if (RAID.equals(mission.kind)) {
                 colony.data().bump("items_looted", items);
-                colony.journal(level, "raiders came home with " + what);
+                colony.journal(level, "smartcolony.journal.raid_loot", what);
                 colony.notify(level, Component.translatable("smartcolony.diplomacy.loot_home", items, value / 1000));
             }
         }
@@ -827,9 +832,9 @@ public final class Embassy {
         mission.goods.clear();
     }
 
-    public void abandoned(ServerLevel level, ColonyData.Mission mission, String why) {
+    public void abandoned(ServerLevel level, ColonyData.Mission mission, JournalText.Argument why) {
         if (!"home".equals(mission.phase)) {
-            colony.journal(level, mission.kind + " mission to " + nameOf(mission.target) + " turned back: " + why);
+            colony.journal(level, "smartcolony.journal.mission_returned", localized(mission.kind, "smartcolony.mission.kind." + mission.kind), nameOf(mission.target), why);
         }
         mission.phase = "home";
         colony.markDirty();
@@ -856,7 +861,7 @@ public final class Embassy {
             }
             mission.goods.clear();
             mission.done = true;
-            colony.journal(level, "a " + mission.kind + " mission member died on the way to " + nameOf(mission.target));
+            colony.journal(level, "smartcolony.journal.mission_member_died", localized(mission.kind, "smartcolony.mission.kind." + mission.kind), nameOf(mission.target));
         }
         if (source != null && source.getEntity() instanceof Villager killer) {
             Colony enemy = ColonyManager.colonyOf(killer);
@@ -869,7 +874,7 @@ public final class Embassy {
                 shift(mine, Diplomacy.KILLED);
                 mine.remember(day(level), "lost");
                 theirs.remember(day(level), "killed");
-                colony.journal(level, "a villager was killed by a guard of " + enemy.data().name);
+                colony.journal(level, "smartcolony.journal.villager_killed", enemy.data().name);
                 tell(level, colony, enemy, Component.translatable("smartcolony.diplomacy.killed", data().name, enemy.data().name));
                 enemy.markDirty();
             }
@@ -940,9 +945,10 @@ public final class Embassy {
                 }
             }
         }
-        String line = "treaty with %s: " + before.key() + " -> " + treaty.key();
-        colony.journal(level, String.format(line, other.data().name));
-        other.journal(level, String.format(line, data().name));
+        var previous = localized(before.key(), "smartcolony.diplomacy.treaty_name." + before.key());
+        var current = localized(treaty.key(), "smartcolony.diplomacy.treaty_name." + treaty.key());
+        colony.journal(level, "smartcolony.journal.treaty", other.data().name, previous, current);
+        other.journal(level, "smartcolony.journal.treaty", data().name, previous, current);
         String key = treaty == Diplomacy.Treaty.NONE ? "smartcolony.diplomacy.treaty.ended." + before.key()
                 : "smartcolony.diplomacy.treaty." + treaty.key();
         tell(level, colony, other, Component.translatable(key, data().name, other.data().name));

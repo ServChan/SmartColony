@@ -156,7 +156,7 @@ public final class Highways {
         highway.goal = WorldUtil.pos(goal);
         highway.cells.add(highway.start);
         data().highways.add(highway);
-        colony.journal(level, "surveyors set out to lay a road to " + other.data().name);
+        colony.journal(level, "smartcolony.journal.road_survey_start", other.data().name);
         Embassy.tell(level, colony, other, Component.translatable("smartcolony.highway.planned", data().name, other.data().name,
                 (int) Math.round(Math.sqrt(start.distSqr(goal)))));
         colony.markDirty();
@@ -179,7 +179,8 @@ public final class Highways {
         highway.retryAt = 0;
         highway.since = now;
         highway.phase = "route";
-        colony.journal(level, "surveyors try the road to " + partner.data().name + " again from " + highway.start.x() + " " + highway.start.z());
+        colony.journal(level, "smartcolony.journal.road_survey_retry", partner.data().name, highway.start.x(),
+                highway.start.z());
         colony.markDirty();
     }
 
@@ -359,7 +360,7 @@ public final class Highways {
             if (highway.failures >= MAX_FAILURES) {
                 highway.phase = "blocked";
                 highway.retryAt = now + BLOCKED_RETRY;
-                colony.journal(level, "the road to " + partner.data().name + " is blocked near " + target[0] + " " + target[1]);
+                colony.journal(level, "smartcolony.journal.road_blocked", partner.data().name, target[0], target[1]);
                 Embassy.tell(level, colony, partner, Component.translatable("smartcolony.highway.blocked", partner.data().name,
                         target[0], target[1]));
             }
@@ -412,8 +413,8 @@ public final class Highways {
         partner.data().highways.add(theirs);
         colony.construction().planRoad(level, WorldUtil.bp(highway.start).above());
         partner.construction().planRoad(level, WorldUtil.bp(theirs.start).above());
-        colony.journal(level, "road to " + partner.data().name + " surveyed: " + length + " blocks, " + marks.size() + " camps");
-        partner.journal(level, "road to " + data().name + " surveyed: " + length + " blocks, " + marks.size() + " camps");
+        colony.journal(level, "smartcolony.journal.road_surveyed", partner.data().name, length, marks.size());
+        partner.journal(level, "smartcolony.journal.road_surveyed", data().name, length, marks.size());
         Embassy.tell(level, colony, partner, Component.translatable("smartcolony.highway.surveyed", data().name, partner.data().name,
                 length, marks.size()));
         colony.markDirty();
@@ -435,11 +436,11 @@ public final class Highways {
             }
             if (colony.construction().planRemote(level, CAMP_ID, anchor, 4, 14, keepOut)) {
                 highway.campsPlanned++;
-                colony.journal(level, "a roadside camp is planned at " + anchor.toShortString());
+                colony.journal(level, "smartcolony.journal.road_camp_planned", anchor.toShortString());
                 colony.markDirty();
             } else {
                 highway.campsPlanned++;
-                colony.journal(level, "no room for a roadside camp near " + anchor.toShortString());
+                colony.journal(level, "smartcolony.journal.road_camp_no_site", anchor.toShortString());
                 colony.markDirty();
             }
             return;
@@ -450,7 +451,8 @@ public final class Highways {
             signpost(level, highway, partner);
             ColonyData.Highway other = partner == null ? null : partner.highways().to(colony);
             boolean both = other != null && other.built >= other.cells.size();
-            colony.journal(level, "our half of the road to " + (partner == null ? highway.partner : partner.data().name) + " is finished");
+            colony.journal(level, "smartcolony.journal.road_half_finished",
+                    (partner == null ? highway.partner : partner.data().name));
             if (partner != null) {
                 Embassy.tell(level, colony, partner, Component.translatable(both ? "smartcolony.highway.done" : "smartcolony.highway.half",
                         data().name, partner.data().name));

@@ -67,7 +67,7 @@ public final class ColonyEvents {
             converted.setCustomName(null);
             converted.setCustomNameVisible(false);
         }
-        colony.journal(level, "a villager was turned into a zombie");
+        colony.journal(level, "smartcolony.journal.villager_zombified");
         colony.memberDied(level, villager.getUUID());
     }
 

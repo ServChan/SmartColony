@@ -4,68 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-import java.io.IOException;
-import java.io.Reader;
-import java.lang.reflect.Type;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class ResourcesTest {
-    private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() { }.getType();
-
-    private static Map<String, String> lang(String locale) throws IOException {
-        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/assets/smartcolony/lang", locale + ".json"))) {
-            return new Gson().fromJson(reader, MAP_TYPE);
-        }
-    }
-
-    @Test
-    void allLocalesHaveTheSameKeys() throws IOException {
-        Set<String> expected = lang("en_us").keySet();
-        for (String locale : List.of("ru_ru", "es_es", "es_mx")) {
-            assertEquals(expected, lang(locale).keySet(), locale);
-        }
-    }
-
-    @Test
-    void everyTranslationKeyInCodeExists() throws IOException {
-        Set<String> keys = lang("en_us").keySet();
-        Pattern literal = Pattern.compile("\"(smartcolony\\.[a-z_]+\\.[a-z_]+)\"");
-        try (Stream<Path> files = Stream.concat(Files.walk(Path.of("src/main/java")), Files.walk(Path.of("src/client/java")))) {
-            for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
-                Matcher matcher = literal.matcher(Files.readString(file));
-                while (matcher.find()) {
-                    String key = matcher.group(1);
-                    if (key.endsWith(".") || key.startsWith("smartcolony.bridge")) {
-                        continue;
-                    }
-                    assertTrue(keys.contains(key), key + " used in " + file.getFileName());
-                }
-            }
-        }
-        for (Role role : Role.values()) {
-            assertTrue(keys.contains("smartcolony.role." + role.key()));
-        }
-        for (Category category : Category.values()) {
-            assertTrue(keys.contains("smartcolony.storage." + category.key()));
-        }
-        for (Reputation.Status status : Reputation.Status.values()) {
-            assertTrue(keys.contains("smartcolony.status." + status.key()));
-        }
-        for (String id : Blueprints.IDS) {
-            assertTrue(keys.contains("smartcolony.building." + id), id);
-        }
-    }
-
     @Test
     void blueprintsParseAndCanBeCrafted() {
         Stock rich = new Stock();

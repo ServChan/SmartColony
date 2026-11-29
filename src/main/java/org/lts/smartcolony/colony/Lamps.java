@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -426,7 +428,7 @@ public final class Lamps {
             colony.markDirty();
         }
         if (removed > 0) {
-            colony.journal(level, "took down " + removed + " lamp posts standing too close to others away from the roads");
+            colony.journal(level, "smartcolony.journal.lamp_removed", removed);
         }
     }
 
@@ -613,8 +615,10 @@ public final class Lamps {
         if (lamp.tier >= LampDesign.LANTERN_POST) {
             d.bump("lantern_posts", 1);
         }
-        colony.journal(level, (lamp.tier >= LampDesign.LANTERN_POST ? "lantern" : "stone") + " lamp post finished at " + lamp.pos
-                + (lamp.replaces != null ? ", replaced the old light" : ""));
+        colony.journal(level, "smartcolony.journal.lamp_finished",
+                localized(lamp.tier >= LampDesign.LANTERN_POST ? "lantern" : "stone",
+                        lamp.tier >= LampDesign.LANTERN_POST ? "smartcolony.journal.lamp_lantern" : "smartcolony.journal.lamp_stone"), lamp.pos,
+                lamp.replaces != null ? localized(", replaced the old light", "smartcolony.journal.lamp_replaced") : "");
         colony.markDirty();
     }
 

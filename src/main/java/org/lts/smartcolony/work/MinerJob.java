@@ -284,7 +284,7 @@ public final class MinerJob extends Job {
         } else if (result == Mover.Result.FAILED) {
             prospectFails++;
             if (prospectFails > 3) {
-                colony().journal(level, "prospector found no way to the ore at " + ore.toShortString());
+                colony().journal(level, "smartcolony.journal.ore_unreachable", ore.toShortString());
                 endProspect(level, Colony.Prospect.UNREACHABLE);
             }
         }
@@ -563,7 +563,7 @@ public final class MinerJob extends Job {
         }
         if (mine.quarry() && !mine.headDone && colony().fitter().headFinished(level, mine)) {
             mine.headDone = true;
-            colony().journal(level, "the quarry head is finished");
+            colony().journal(level, "smartcolony.journal.quarry_finished");
             colony().notify(level, Component.translatable("smartcolony.chat.mine_head_done"));
             colony().markDirty();
         }
@@ -716,7 +716,7 @@ public final class MinerJob extends Job {
                 colony().data().bump("miner_rescues", 1);
             } else if (stuck > 3) {
                 status = "lost in the mine";
-                colony().journal(level, "miner stuck near " + target.toShortString());
+                colony().journal(level, "smartcolony.journal.miner_stuck", target.toShortString());
                 waypoint++;
             }
         }
@@ -810,7 +810,7 @@ public final class MinerJob extends Job {
             cellTicks = 0;
         }
         if (++cellTicks > 1200) {
-            colony().journal(level, "miner gave up on section " + index + " (flooded or blocked)");
+            colony().journal(level, "smartcolony.journal.miner_section_abandoned", index);
             colony().data().bump("mine_sections_skipped", 1);
             finishCell(mine, index);
             skippedInRow++;
@@ -855,7 +855,7 @@ public final class MinerJob extends Job {
             BlockState state = level.getBlockState(block);
             if (!state.getFluidState().isEmpty()) {
                 if (++fluidFights > 30) {
-                    colony().journal(level, "miner skipped a flooded section at " + block.toShortString());
+                    colony().journal(level, "smartcolony.journal.miner_section_flooded", block.toShortString());
                     fluidFights = 0;
                     finishCell(mine, index);
                     return;

@@ -74,7 +74,7 @@ public final class Burns {
         pending.clear();
         if (queued > 0) {
             colony.data().bump("fire_repairs", queued);
-            colony.journal(level, "fire destroyed " + queued + " blocks of houses, builders will put them back");
+            colony.journal(level, "smartcolony.journal.fire_damage", queued);
             colony.notify(level, Component.translatable("smartcolony.chat.fire_repair", queued));
         }
     }

@@ -1,5 +1,7 @@
 package org.lts.smartcolony.command;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -93,7 +95,7 @@ final class DecreeCommand {
         }
         Decree.Focus focus = Decree.Focus.byKey(StringArgumentType.getString(context, "focus"));
         colony.data().focus = focus.key();
-        colony.journal(source.getLevel(), "decree: focus on " + focus.key());
+        colony.journal(source.getLevel(), "smartcolony.journal.decree_focus", localized(focus.key(), "smartcolony.decree.focus." + focus.key()));
         colony.planRoles(source.getLevel());
         source.sendSuccess(() -> Component.translatable("smartcolony.command.focus_set",
                 Component.translatable("smartcolony.decree.focus." + focus.key())), false);
@@ -113,7 +115,7 @@ final class DecreeCommand {
         BlockPos pos = BlockPos.containing(source.getPosition());
         int r = Decree.clampRadius(radius);
         colony.data().zones.add(new Decree.Zone(pos.getX(), pos.getZ(), r));
-        colony.journal(source.getLevel(), "decree: no building within " + r + " of " + pos.getX() + " " + pos.getZ());
+        colony.journal(source.getLevel(), "smartcolony.journal.decree_zone", r, pos.getX(), pos.getZ());
         colony.markDirty();
         source.sendSuccess(() -> Component.translatable("smartcolony.command.zone_added", pos.getX(), pos.getZ(), r), false);
         return 1;

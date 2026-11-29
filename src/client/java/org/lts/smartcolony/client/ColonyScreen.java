@@ -7,11 +7,13 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -87,8 +89,13 @@ public final class ColonyScreen extends Screen {
         int tabY = top + 24;
         for (int i = 0; i < TABS.length; i++) {
             String key = TABS[i];
-            Button button = Button.builder(Component.translatable("smartcolony.ui.tab." + key), b -> select(key))
-                    .bounds(left + 8 + i * (tabWidth + gap), tabY, tabWidth, 18).build();
+            Component label = Component.translatable("smartcolony.ui.tab." + key);
+            Button.Builder builder = Button.builder(label, b -> select(key))
+                    .bounds(left + 8 + i * (tabWidth + gap), tabY, tabWidth, 18);
+            if (font.width(label) > tabWidth - 8) {
+                builder.tooltip(Tooltip.create(label));
+            }
+            Button button = builder.build();
             button.active = !key.equals(tab);
             tabButtons.add(addRenderableWidget(button));
         }
@@ -140,10 +147,14 @@ public final class ColonyScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + panelHeight, BG_CONTAINER);
         graphics.outline(left, top, panelWidth, panelHeight, BORDER_PRIMARY);
         graphics.fill(left + 1, top + 1, left + panelWidth - 1, top + 20, BG_HEADER);
-        graphics.text(font, Component.translatable("smartcolony.command.header", view.name()), left + 8, top + 6, ACCENT_GOLD, true);
+        Component title = Component.translatable("smartcolony.command.header", view.name());
         Component reputation = Component.translatable("smartcolony.ui.reputation", view.reputation(),
                 Component.translatable("smartcolony.status." + view.status()));
-        graphics.text(font, reputation, left + panelWidth - 8 - font.width(reputation), top + 6, reputationColor(), false);
+        String reputationLabel = font.plainSubstrByWidth(reputation.getString(), panelWidth / 2);
+        int reputationX = left + panelWidth - 8 - font.width(reputationLabel);
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), Math.max(0, reputationX - left - 16)),
+                left + 8, top + 6, ACCENT_GOLD, true);
+        graphics.text(font, reputationLabel, reputationX, top + 6, reputationColor(), false);
         int visible = contentBottom - contentTop;
         scroll = Math.max(0, Math.min(Math.max(0, contentHeight - visible), scroll));
         graphics.enableScissor(left + 4, contentTop, left + panelWidth - 4, contentBottom);
@@ -407,7 +418,6 @@ public final class ColonyScreen extends Screen {
                     : member.skill() > 0 ? Component.translatable("smartcolony.role." + member.role()).append(" ")
                     .append(Component.translatable("smartcolony.ui.skill", member.skill()))
                     : Component.translatable("smartcolony.role." + member.role());
-            graphics.text(font, name, x + 20, y + 4, TEXT_NORMAL, false);
             Component state;
             int color;
             if (member.baby()) {
@@ -420,11 +430,27 @@ public final class ColonyScreen extends Screen {
                 state = Component.translatable("smartcolony.ui.resting");
                 color = TEXT_DIM;
             }
-            graphics.text(font, state, x + 110, y + 4, color, false);
-            double health = member.maxHealth() <= 0 ? 0 : member.health() / member.maxHealth();
-            bar(graphics, x + 200, y + 5, x + 260, health, health > 0.6 ? STATUS_ON : health > 0.3 ? STATUS_WARN : STATUS_OFF);
             Component distance = Component.translatable("smartcolony.ui.distance", member.distance());
-            graphics.text(font, distance, x + w - font.width(distance), y + 4, TEXT_DIM, false);
+            int stateX = x + Math.max(110, 28 + font.width(name));
+            int healthX = Math.max(x + 200, stateX + font.width(state) + 8);
+            int distanceX = x + w - font.width(distance);
+            if (healthX + 68 > distanceX) {
+                y = wrappedText(graphics, name, x + 20, y + 4, w - 20, TEXT_NORMAL) + 4;
+                stateX = x + 20;
+                healthX = stateX + font.width(state) + 8;
+            } else {
+                graphics.text(font, name, x + 20, y + 4, TEXT_NORMAL, false);
+            }
+            graphics.text(font, state, stateX, y + 4, color, false);
+            double health = member.maxHealth() <= 0 ? 0 : member.health() / member.maxHealth();
+            int healthRight = Math.min(healthX + 60, distanceX - 8);
+            if (healthRight > healthX) {
+                bar(graphics, healthX, y + 5, healthRight, health, health > 0.6 ? STATUS_ON : health > 0.3 ? STATUS_WARN : STATUS_OFF);
+            }
+            if (distanceX < stateX + font.width(state) + 8) {
+                y += 12;
+            }
+            graphics.text(font, distance, distanceX, y + 4, TEXT_DIM, false);
             y += 20;
         }
         return y;
@@ -435,9 +461,8 @@ public final class ColonyScreen extends Screen {
             graphics.text(font, Component.translatable("smartcolony.ui.empty"), x, y, TEXT_DIM, false);
             return y + 14;
         }
-        for (String line : view.journal()) {
-            graphics.text(font, font.plainSubstrByWidth(line, w), x, y, TEXT_NORMAL, false);
-            y += 12;
+        for (Component entry : view.journal()) {
+            y = wrappedText(graphics, entry, x, y, w, TEXT_NORMAL);
         }
         return y;
     }
@@ -461,7 +486,8 @@ public final class ColonyScreen extends Screen {
             item(graphics, deal.sold(), deal.soldCount(), x, y);
             graphics.text(font, "->", x + 24, y + 4, TEXT_DIM, false);
             item(graphics, deal.bought(), deal.boughtCount(), x + 40, y);
-            graphics.text(font, font.plainSubstrByWidth(deal.trader(), w - 70), x + 64, y + 4, TEXT_DIM, false);
+            Component profession = Component.translatableWithFallback("entity.minecraft.villager." + deal.trader(), deal.trader());
+            graphics.text(font, font.plainSubstrByWidth(profession.getString(), w - 70), x + 64, y + 4, TEXT_DIM, false);
             y += 20;
         }
         return y;
@@ -543,29 +569,29 @@ public final class ColonyScreen extends Screen {
             cx = chip(graphics, label, cx, y, focus.equals(society.focus()), "colony decree focus " + focus);
         }
         y += 18;
-        graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.decree.hint." + society.focus()).getString(), w),
-                x, y, TEXT_DIM, false);
-        y += 16;
+        y = wrappedText(graphics, Component.translatable("smartcolony.decree.hint." + society.focus()), x, y, w, TEXT_DIM) + 4;
         y = heading(graphics, Component.translatable("smartcolony.ui.decree.zones", society.zones().size()), x, y);
         for (String zone : society.zones()) {
             graphics.text(font, Component.translatable("smartcolony.ui.decree.zone", zone), x, y, TEXT_NORMAL, false);
             y += 12;
         }
         cx = chip(graphics, Component.translatable("smartcolony.ui.decree.zone_add"), x, y, false, "colony decree zone add 8");
-        chip(graphics, Component.translatable("smartcolony.ui.decree.zone_remove"), cx, y, false, "colony decree zone remove");
+        Component removeZone = Component.translatable("smartcolony.ui.decree.zone_remove");
+        if (cx + font.width(removeZone) + 10 > x + w) {
+            cx = x;
+            y += 18;
+        }
+        chip(graphics, removeZone, cx, y, false, "colony decree zone remove");
         y += 20;
         y = heading(graphics, Component.translatable("smartcolony.ui.decree.orders", society.orders().size()), x, y);
         if (society.orders().isEmpty()) {
-            graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.decree.orders_hint").getString(), w), x, y,
-                    TEXT_DIM, false);
-            y += 14;
+            y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.orders_hint"), x, y, w, TEXT_DIM) + 2;
         } else {
             for (String order : society.orders()) {
                 String[] parts = order.split("\\|");
                 Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(parts[0]));
-                graphics.text(font, Component.translatable("smartcolony.ui.decree.order", new ItemStack(item).getHoverName(), parts[1], parts[2],
-                        parts[3]), x, y, TEXT_NORMAL, false);
-                y += 12;
+                y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.order", new ItemStack(item).getHoverName(),
+                        parts[1], parts[2], parts[3]), x, y, w, TEXT_NORMAL);
             }
             chip(graphics, Component.translatable("smartcolony.ui.decree.order_cancel"), x, y, false, "colony order cancel");
             y += 20;
@@ -582,25 +608,20 @@ public final class ColonyScreen extends Screen {
         }
         y += 4;
         y = heading(graphics, Component.translatable("smartcolony.ui.decree.world"), x, y);
-        graphics.text(font, Component.translatable("smartcolony.ui.decree.discoveries", society.ores(), society.villages(), society.nests(),
-                society.recruits()), x, y, TEXT_NORMAL, false);
-        y += 12;
-        graphics.text(font, Component.translatable("smartcolony.ui.decree.logistics", society.caravans(), society.packAnimals()), x, y,
-                TEXT_NORMAL, false);
-        y += 12;
-        graphics.text(font, Component.translatable("smartcolony.ui.decree.safety", society.fires(), society.raids(), society.raidsWon(),
-                society.snowCleared(), society.chores()), x, y, TEXT_NORMAL, false);
-        y += 12;
-        graphics.text(font, Component.translatable("smartcolony.ui.decree.crafts", society.knowledge(), society.potions()), x, y,
-                TEXT_NORMAL, false);
-        y += 12;
+        y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.discoveries", society.ores(), society.villages(),
+                society.nests(), society.recruits()), x, y, w, TEXT_NORMAL);
+        y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.logistics", society.caravans(), society.packAnimals()),
+                x, y, w, TEXT_NORMAL);
+        y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.safety", society.fires(), society.raids(), society.raidsWon(),
+                society.snowCleared(), society.chores()), x, y, w, TEXT_NORMAL);
+        y = wrappedText(graphics, Component.translatable("smartcolony.ui.decree.crafts", society.knowledge(), society.potions()),
+                x, y, w, TEXT_NORMAL);
         StringBuilder built = new StringBuilder();
         for (String kind : society.specialists()) {
             built.append(built.isEmpty() ? "" : ", ").append(Component.translatable("smartcolony.building." + kind).getString());
         }
-        graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.decree.workshops",
-                built.isEmpty() ? "-" : built.toString()).getString(), w), x, y, TEXT_DIM, false);
-        return y + 14;
+        return wrappedText(graphics, Component.translatable("smartcolony.ui.decree.workshops",
+                built.isEmpty() ? "-" : built.toString()), x, y, w, TEXT_DIM) + 2;
     }
 
     private int neighbors(GuiGraphicsExtractor graphics, int x, int y, int w) {
@@ -611,54 +632,52 @@ public final class ColonyScreen extends Screen {
         y += 13;
         int cx = x;
         for (String policy : POLICIES) {
-            cx = chip(graphics, Component.translatable("smartcolony.diplomacy.policy." + policy), cx, y, policy.equals(relations.policy()),
-                    "colony diplomacy policy " + policy);
+            Component label = Component.translatable("smartcolony.diplomacy.policy." + policy);
+            if (cx + font.width(label) + 10 > x + w) {
+                cx = x;
+                y += 18;
+            }
+            cx = chip(graphics, label, cx, y, policy.equals(relations.policy()), "colony diplomacy policy " + policy);
         }
         y += 18;
-        graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.diplomacy.policy_hint." + relations.policy()).getString(), w),
-                x, y, TEXT_DIM, false);
-        y += 16;
+        y = wrappedText(graphics, Component.translatable("smartcolony.diplomacy.policy_hint." + relations.policy()),
+                x, y, w, TEXT_DIM) + 4;
         if (!relations.missions().isEmpty()) {
             y = heading(graphics, Component.translatable("smartcolony.ui.diplomacy.missions", relations.missions().size()), x, y);
             for (String line : relations.missions()) {
                 String[] parts = line.split("\\|");
-                graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.diplomacy.mission",
+                y = wrappedText(graphics, Component.translatable("smartcolony.ui.diplomacy.mission",
                         Component.translatable("smartcolony.mission.kind." + parts[0]), parts[1],
-                        Component.translatable("smartcolony.mission.phase." + parts[2])).getString(), w), x, y, TEXT_NORMAL, false);
-                y += 12;
+                        Component.translatable("smartcolony.mission.phase." + parts[2])), x, y, w, TEXT_NORMAL);
             }
             y += 4;
         }
         y = heading(graphics, Component.translatable("smartcolony.ui.diplomacy.neighbors", relations.neighbors().size()), x, y);
         if (relations.neighbors().isEmpty()) {
-            graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.diplomacy.none").getString(), w), x, y,
-                    TEXT_DIM, false);
-            return y + 14;
+            return wrappedText(graphics, Component.translatable("smartcolony.ui.diplomacy.none"), x, y, w, TEXT_DIM) + 2;
         }
         for (ColonyView.Neighbor neighbor : relations.neighbors()) {
             graphics.fill(x - 2, y - 2, x + w, y - 1, BORDER_PRIMARY);
-            graphics.text(font, Component.literal(neighbor.name()), x, y + 2, ACCENT_GOLD, false);
             Component stance = Component.translatable("smartcolony.diplomacy.stance." + neighbor.stance());
             Component treaty = Component.translatable("smartcolony.diplomacy.treaty_name." + neighbor.treaty());
             Component right = Component.translatable("smartcolony.ui.diplomacy.state", stance, treaty);
-            graphics.text(font, right, x + w - font.width(right), y + 2, stanceColor(neighbor.stance()), false);
-            y += 14;
+            int nameWidth = w - font.width(right) - 8;
+            if (font.width(neighbor.name()) <= nameWidth) {
+                graphics.text(font, neighbor.name(), x, y + 2, ACCENT_GOLD, false);
+                graphics.text(font, right, x + w - font.width(right), y + 2, stanceColor(neighbor.stance()), false);
+                y += 14;
+            } else {
+                y = wrappedText(graphics, Component.literal(neighbor.name()), x, y + 2, w, ACCENT_GOLD);
+                y = wrappedText(graphics, right, x, y, w, stanceColor(neighbor.stance()));
+            }
             graphics.text(font, Component.translatable("smartcolony.ui.diplomacy.about", neighbor.distance(),
                     Component.translatable("smartcolony.diplomacy.temper." + neighbor.temper())), x, y, TEXT_DIM, false);
             y += 12;
-            graphics.text(font, Component.translatable("smartcolony.ui.diplomacy.opinion", signed(neighbor.standing())), x, y, TEXT_NORMAL, false);
-            int barLeft = x + 150;
-            int barRight = Math.min(x + w - 4, barLeft + 160);
-            standingBar(graphics, barLeft, y + 1, barRight, neighbor.standing());
-            y += 12;
-            graphics.text(font, Component.translatable("smartcolony.ui.diplomacy.their_opinion", signed(neighbor.theirStanding())), x, y,
-                    TEXT_NORMAL, false);
-            standingBar(graphics, barLeft, y + 1, barRight, neighbor.theirStanding());
-            y += 12;
-            graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.diplomacy.ledger", neighbor.trades(),
+            y = opinion(graphics, "smartcolony.ui.diplomacy.opinion", neighbor.standing(), x, y, w);
+            y = opinion(graphics, "smartcolony.ui.diplomacy.their_opinion", neighbor.theirStanding(), x, y, w);
+            y = wrappedText(graphics, Component.translatable("smartcolony.ui.diplomacy.ledger", neighbor.trades(),
                     neighbor.gifts(), neighbor.visits(), neighbor.aid(), neighbor.raidsMade(), neighbor.raidsSuffered(), neighbor.killed(),
-                    neighbor.lost()).getString(), w), x, y, TEXT_DIM, false);
-            y += 12;
+                    neighbor.lost()), x, y, w, TEXT_DIM);
             if (!neighbor.road().isEmpty()) {
                 String[] road = neighbor.road().split("\\|");
                 Component line = switch (road[0]) {
@@ -666,8 +685,7 @@ public final class ColonyScreen extends Screen {
                     case "blocked" -> Component.translatable("smartcolony.ui.diplomacy.road.blocked");
                     default -> Component.translatable("smartcolony.ui.diplomacy.road.route");
                 };
-                graphics.text(font, font.plainSubstrByWidth(line.getString(), w), x, y, ACCENT_CYAN, false);
-                y += 12;
+                y = wrappedText(graphics, line, x, y, w, ACCENT_CYAN);
             }
             if (!neighbor.reasons().isEmpty()) {
                 StringBuilder line = new StringBuilder();
@@ -676,9 +694,7 @@ public final class ColonyScreen extends Screen {
                     line.append(line.isEmpty() ? "" : ", ").append(Component.translatable("smartcolony.diplomacy.reason." + parts[0]).getString())
                             .append(' ').append(signed(Integer.parseInt(parts[1])));
                 }
-                graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.diplomacy.reasons", line.toString()).getString(), w),
-                        x, y, TEXT_DIM, false);
-                y += 12;
+                y = wrappedText(graphics, Component.translatable("smartcolony.ui.diplomacy.reasons", line.toString()), x, y, w, TEXT_DIM);
             }
             int shown = 0;
             for (String entry : neighbor.history()) {
@@ -688,9 +704,9 @@ public final class ColonyScreen extends Screen {
                 int space = entry.indexOf(' ');
                 String day = space > 0 ? entry.substring(0, space) : "?";
                 String event = space > 0 ? entry.substring(space + 1) : entry;
-                graphics.text(font, font.plainSubstrByWidth(Component.translatable("smartcolony.ui.diplomacy.event", day,
-                        Component.translatable("smartcolony.diplomacy.event." + event)).getString(), w), x + 6, y, TEXT_NORMAL, false);
-                y += 11;
+                String key = "smartcolony.diplomacy.event." + event;
+                y = wrappedText(graphics, Component.translatable("smartcolony.ui.diplomacy.event", day,
+                        Component.translatableWithFallback(key, event)), x + 6, y, w - 6, TEXT_NORMAL);
             }
             y += 2;
             cx = chip(graphics, Component.translatable("smartcolony.ui.diplomacy.send_envoy"), x, y, false,
@@ -721,6 +737,20 @@ public final class ColonyScreen extends Screen {
         graphics.outline(x0, y, x1 - x0, 6, BORDER_PRIMARY);
     }
 
+    private int opinion(GuiGraphicsExtractor graphics, String key, int standing, int x, int y, int w) {
+        Component label = Component.translatable(key, signed(standing));
+        int barLeft = x + Math.max(150, font.width(label) + 8);
+        int barRight = Math.min(x + w - 4, barLeft + 160);
+        if (barRight - barLeft < 32) {
+            y = wrappedText(graphics, label, x, y, w, TEXT_NORMAL);
+            standingBar(graphics, x, y, x + Math.min(w, 160), standing);
+            return y + 12;
+        }
+        graphics.text(font, label, x, y, TEXT_NORMAL, false);
+        standingBar(graphics, barLeft, y + 1, barRight, standing);
+        return y + 12;
+    }
+
     private static String signed(int value) {
         return value > 0 ? "+" + value : Integer.toString(value);
     }
@@ -737,6 +767,14 @@ public final class ColonyScreen extends Screen {
     private int heading(GuiGraphicsExtractor graphics, Component text, int x, int y) {
         graphics.text(font, text, x, y, ACCENT_CYAN, false);
         return y + 13;
+    }
+
+    private int wrappedText(GuiGraphicsExtractor graphics, Component text, int x, int y, int w, int color) {
+        for (FormattedCharSequence line : font.split(text, Math.max(1, w))) {
+            graphics.text(font, line, x, y, color, false);
+            y += 12;
+        }
+        return y;
     }
 
     private int items(GuiGraphicsExtractor graphics, List<ColonyView.ItemCount> list, int x, int y, int w) {

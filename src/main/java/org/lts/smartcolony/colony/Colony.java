@@ -1,5 +1,7 @@
 package org.lts.smartcolony.colony;
 
+import static org.lts.smartcolony.util.JournalText.localized;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -25,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import org.lts.smartcolony.SmartColonyConfig;
 import org.lts.smartcolony.core.Category;
+import org.lts.smartcolony.util.JournalText;
 import org.lts.smartcolony.core.ColonyCodec;
 import org.lts.smartcolony.core.ColonyData;
 import org.lts.smartcolony.core.CraftPlanner;
@@ -362,7 +365,7 @@ public final class Colony {
         int before = levelFor(member.xp.getOrDefault(role.key(), 0));
         int after = levelFor(member.xp.merge(role.key(), amount, Integer::sum));
         if (after > before) {
-            journal(level, role.key() + " reached skill level " + after);
+            journal(level, "smartcolony.journal.role_level", localized(role.key(), "smartcolony.role." + role.key()), after);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getY() + 2.0,
                     villager.getZ(), 12, 0.4, 0.4, 0.4, 0.0);
         }
@@ -424,9 +427,18 @@ public final class Colony {
         data.bump("storage_full_events", 1);
     }
 
-    public void journal(ServerLevel level, String line) {
-        data.log(level.getGameTime(), line);
+    public void journal(ServerLevel level, String key, Object... args) {
+        data.log(level.getGameTime(), JournalText.english(key, args), JournalText.encode(key, args));
         markDirty();
+    }
+
+    private static JournalText.Argument mineKind(ColonyData.Mine mine) {
+        String kind = mine.quarry() ? "quarry" : "mine";
+        return localized(kind, "smartcolony.journal.mine_kind." + kind);
+    }
+
+    public Component journalEntry(String line) {
+        return JournalText.decode(data.journalTranslations.get(line), line);
     }
 
     public void notify(ServerLevel level, Component message) {
@@ -668,7 +680,7 @@ public final class Colony {
             if (quarry != null && quarry.quarry()) {
                 quarry.generation = data.mine.generation + 1;
                 data.mine = quarry;
-                journal(level, "stair mine replaced by a quarry at " + quarry.entrance);
+                journal(level, "smartcolony.journal.quarry_replaced_stairs", quarry.entrance);
                 markDirty();
                 return data.mine;
             }
@@ -678,7 +690,7 @@ public final class Colony {
         if (data.mine == null) {
             data.mine = sites.mineSite(level, 0, null);
             if (data.mine != null) {
-                journal(level, (data.mine.quarry() ? "quarry marked at " : "mine entrance marked at ") + data.mine.entrance);
+                journal(level, data.mine.quarry() ? "smartcolony.journal.quarry_marked" : "smartcolony.journal.mine_marked", data.mine.entrance);
                 markDirty();
             }
         }
@@ -696,10 +708,10 @@ public final class Colony {
             if (next != null) {
                 next.generation = old.generation + 1;
                 data.mines.set(index, next);
-                journal(level, "side mine worked out, new " + (next.quarry() ? "quarry" : "mine") + " at " + next.entrance);
+                journal(level, "smartcolony.journal.side_mine_replaced", mineKind(next), next.entrance);
             } else {
                 data.mines.remove(index);
-                journal(level, "side mine at " + old.entrance + " worked out, no place for another");
+                journal(level, "smartcolony.journal.side_mine_exhausted", old.entrance);
             }
             mineClaims.remove(old);
             minersPlannedAt = -100000;
@@ -711,7 +723,7 @@ public final class Colony {
         if (next != null) {
             next.generation = generation;
             data.mine = next;
-            journal(level, "old mine worked out, new " + (next.quarry() ? "quarry" : "mine") + " at " + next.entrance);
+            journal(level, "smartcolony.journal.old_mine_replaced", mineKind(next), next.entrance);
         }
         if (old != null) {
             mineClaims.remove(old);
@@ -840,14 +852,14 @@ public final class Colony {
         }
         if (mine == null) {
             sideMineRetry = level.getGameTime() + 6000;
-            journal(level, "no place found for another mine, will look again later");
+            journal(level, "smartcolony.journal.mine_no_site");
             return;
         }
         mine.generation = generation;
         mine.anchor = anchor == null ? null : anchor.pos();
         data.mines.add(mine);
-        journal(level, "another shaft for the miners: " + (mine.quarry() ? "quarry" : "mine") + " at " + mine.entrance
-                + (anchor != null ? " by the ore the scouts found at " + anchor.pos() : ""));
+        journal(level, "smartcolony.journal.mine_side_expansion", mineKind(mine), mine.entrance,
+                anchor == null ? "" : JournalText.argument("smartcolony.journal.mine_by_discovery", anchor.pos().toString()));
         notify(level, Component.translatable(anchor != null ? "smartcolony.chat.mine_side_ore" : "smartcolony.chat.mine_side",
                 mine.entrance.x(), mine.entrance.z()));
         markDirty();
@@ -869,7 +881,7 @@ public final class Colony {
         }
         if (outcome == Prospect.EMPTY || discovery.dry >= Prospecting.MAX_DRY) {
             discovery.worked = level.getGameTime();
-            journal(level, "the ore deposit at " + discovery.pos + (outcome == Prospect.EMPTY ? " is worked out" : " cannot be reached"));
+            journal(level, outcome == Prospect.EMPTY ? "smartcolony.journal.ore_exhausted" : "smartcolony.journal.ore_blocked", discovery.pos);
             minersPlannedAt = -100000;
         }
         markDirty();
@@ -1134,7 +1146,7 @@ public final class Colony {
         if (party && !festivalAnnounced) {
             festivalAnnounced = true;
             boolean atTavern = tavern.built();
-            journal(level, atTavern ? "festival at the tavern" : "festival at the bell");
+            journal(level, atTavern ? "smartcolony.journal.festival_tavern" : "smartcolony.journal.festival_bell");
             notify(level, Component.translatable(atTavern ? "smartcolony.chat.festival_tavern" : "smartcolony.chat.festival"));
             level.playSound(null, atTavern ? tavern.plaza() : center(), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 2.0F, 1.0F);
         } else if (!party) {
@@ -1206,7 +1218,7 @@ public final class Colony {
         }
         data.members.remove(villager.getUUID().toString());
         ColonyManager.unindex(villager.getUUID());
-        journal(level, "a villager left the colony");
+        journal(level, "smartcolony.journal.villager_left");
     }
 
     public void memberDied(ServerLevel level, Villager villager, net.minecraft.world.damagesource.DamageSource source) {
@@ -1225,7 +1237,7 @@ public final class Colony {
         if (colonist != null) {
             data.bump("deaths", 1);
             embassy.forget(uuid);
-            journal(level, colonist.role().key() + " died");
+            journal(level, "smartcolony.journal.role_died", localized(colonist.role().key(), "smartcolony.role." + colonist.role().key()));
             notify(level, Component.translatable("smartcolony.chat.death", Component.translatable("smartcolony.role." + colonist.role().key())));
             removeMember(uuid);
         }
@@ -1337,7 +1349,8 @@ public final class Colony {
             colonist.setRole(level, villager, change.getValue());
             member.role = change.getValue().key();
             member.since = level.getGameTime();
-            journal(level, "role change: " + old.key() + " -> " + change.getValue().key());
+            journal(level, "smartcolony.journal.role_changed", localized(old.key(), "smartcolony.role." + old.key()),
+                    localized(change.getValue().key(), "smartcolony.role." + change.getValue().key()));
         }
         for (Map.Entry<UUID, Colonist> entry : colonists.entrySet()) {
             if (level.getEntity(entry.getKey()) instanceof Villager villager) {

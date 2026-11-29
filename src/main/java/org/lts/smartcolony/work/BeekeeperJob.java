@@ -417,7 +417,7 @@ public final class BeekeeperJob extends Job {
             bee.setHivePos(hive);
         }
         led.clear();
-        colony().journal(level, "beekeeper settled wild bees in the apiary");
+        colony().journal(level, "smartcolony.journal.apiary_bees");
         gainXp(level, villager, 4);
         task = Task.NONE;
     }

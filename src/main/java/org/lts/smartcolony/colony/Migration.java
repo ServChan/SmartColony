@@ -78,7 +78,7 @@ public final class Migration {
             start(level, villager, now);
         }
         nextWave = now + 24000;
-        colony.journal(level, count + " villagers from a nearby village are moving in");
+        colony.journal(level, "smartcolony.journal.migrants_arriving", count);
         colony.notify(level, Component.translatable("smartcolony.chat.migrants", count));
     }
 
