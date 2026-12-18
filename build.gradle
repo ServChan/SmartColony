@@ -63,6 +63,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-events-interaction-v0:${project.fabric_events_interaction_version}"
     implementation "net.fabricmc.fabric-api:fabric-key-mapping-api-v1:${project.fabric_key_mapping_version}"
 
+    testImplementation sourceSets.client.output
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
     testImplementation "com.google.code.gson:gson:2.10.1"
@@ -97,7 +98,13 @@ tasks.register("devbridgeJar", Jar) {
     from sourceSets.devbridge.output
 }
 
+tasks.withType(Jar).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 jar {
+    archiveFileName = "${archives_base_name}-${modVersion}-mc${minecraft_version}-fabric.jar"
     from("LICENSE") {
         rename { "${it}_${licenseArchiveName}" }
     }
