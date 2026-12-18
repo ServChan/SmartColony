@@ -4,12 +4,6 @@
 
 ## Русский
 
-### 1.0.2
-
-- Графитовая оболочка окна колонии: длинные подписи вкладок располагаются в несколько рядов, активная вкладка отмечена отдельной линией. Название поселения не накладывается на репутацию.
-- Иконка с двумя крышами и желтым входом. В README добавлены иллюстрации основания и общего склада.
-- Имя игрового JAR теперь включает версию Minecraft и Fabric. Механики и данные мира не менялись.
-
 ### 1.0.1 (2026-10-24)
 
 - Жители отстраивают дома деревни после пожаров.
@@ -52,11 +46,6 @@
 - Строители больше не встают из-за нехватки материалов, шахтёры оставляют себе кирку, дома без шерсти сдаются.
 
 ## English
-
-### 1.0.2
-
-- Graphite colony screen, adaptive tab rows, and a distinct active marker. Colony name and reputation no longer overlap.
-- Two-house icon and original illustrations of founding and shared stock. The game JAR now identifies its Minecraft version and loader. World data and game mechanics are unchanged.
 
 ### 1.0.1 (2026-10-24)
 

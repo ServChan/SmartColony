@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,17 +20,17 @@ import org.lts.smartcolony.colony.ColonyView;
 import org.lts.smartcolony.colony.Market;
 
 public final class ColonyScreen extends Screen {
-    private static final int BG_CONTAINER = 0xF01A1A1F;
-    private static final int BG_HEADER = 0xFF25252C;
-    private static final int BORDER_PRIMARY = 0xFF7A7A86;
+    private static final int BG_CONTAINER = 0xF00D141F;
+    private static final int BG_HEADER = 0xFF182638;
+    private static final int BORDER_PRIMARY = 0xFF2E435E;
     private static final int BG_SLOT = 0x80000000;
-    private static final int ACCENT = 0xFFF4F4F6;
-    private static final int ACCENT_GOLD = 0xFFE8B356;
-    private static final int TEXT_DIM = 0xFFB0B0BC;
-    private static final int TEXT_NORMAL = 0xFFF4F4F6;
-    private static final int STATUS_ON = 0xFF5FD68A;
-    private static final int STATUS_WARN = 0xFFE8B356;
-    private static final int STATUS_OFF = 0xFFF26D78;
+    private static final int ACCENT_CYAN = 0xFF00E5FF;
+    private static final int ACCENT_GOLD = 0xFFFFC14D;
+    private static final int TEXT_DIM = 0xFF8FA7BF;
+    private static final int TEXT_NORMAL = 0xFFE0E0E0;
+    private static final int STATUS_ON = 0xFF55FF55;
+    private static final int STATUS_WARN = 0xFFFFC14D;
+    private static final int STATUS_OFF = 0xFFFF5555;
     private static final String[] TABS = {"overview", "storage", "villagers", "journal", "market", "decrees", "neighbors"};
     private static final String[] POLICIES = {"auto", "peaceful", "warlike"};
     private static final String[] FOCUSES = {"balanced", "food", "defense", "build", "resources"};
@@ -83,21 +82,17 @@ public final class ColonyScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         tabButtons.clear();
-        List<Component> labels = java.util.Arrays.stream(TABS)
-                .<Component>map(key -> Component.translatable("smartcolony.ui.tab." + key)).toList();
-        int longest = labels.stream().mapToInt(font::width).max().orElse(0);
-        ColonyScreenLayout layout = ColonyScreenLayout.arrange(panelWidth, longest, TABS.length);
+        int gap = 4;
+        int tabWidth = (panelWidth - 16 - gap * (TABS.length - 1)) / TABS.length;
+        int tabY = top + 24;
         for (int i = 0; i < TABS.length; i++) {
             String key = TABS[i];
-            ColonyScreenLayout.Tab slot = layout.tabs().get(i);
-            Component label = labels.get(i);
-            Button button = Button.builder(label, b -> select(key))
-                    .bounds(left + slot.x(), top + slot.y(), slot.width(), slot.height())
-                    .tooltip(Tooltip.create(label)).build();
+            Button button = Button.builder(Component.translatable("smartcolony.ui.tab." + key), b -> select(key))
+                    .bounds(left + 8 + i * (tabWidth + gap), tabY, tabWidth, 18).build();
             button.active = !key.equals(tab);
             tabButtons.add(addRenderableWidget(button));
         }
-        contentTop = top + layout.contentTop();
+        contentTop = tabY + 24;
         contentBottom = top + panelHeight - 8;
     }
 
@@ -145,14 +140,10 @@ public final class ColonyScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + panelHeight, BG_CONTAINER);
         graphics.outline(left, top, panelWidth, panelHeight, BORDER_PRIMARY);
         graphics.fill(left + 1, top + 1, left + panelWidth - 1, top + 20, BG_HEADER);
-        Component title = Component.translatable("smartcolony.command.header", view.name());
+        graphics.text(font, Component.translatable("smartcolony.command.header", view.name()), left + 8, top + 6, ACCENT_GOLD, true);
         Component reputation = Component.translatable("smartcolony.ui.reputation", view.reputation(),
                 Component.translatable("smartcolony.status." + view.status()));
-        String status = ellipsize(reputation.getString(), panelWidth / 2 - 12);
-        int statusWidth = font.width(status);
-        String name = ellipsize(title.getString(), panelWidth - 25 - statusWidth);
-        graphics.text(font, name, left + 8, top + 6, TEXT_NORMAL, true);
-        graphics.text(font, status, left + panelWidth - 8 - statusWidth, top + 6, reputationColor(), false);
+        graphics.text(font, reputation, left + panelWidth - 8 - font.width(reputation), top + 6, reputationColor(), false);
         int visible = contentBottom - contentTop;
         scroll = Math.max(0, Math.min(Math.max(0, contentHeight - visible), scroll));
         graphics.enableScissor(left + 4, contentTop, left + panelWidth - 4, contentBottom);
@@ -178,21 +169,9 @@ public final class ColonyScreen extends Screen {
             graphics.fill(barX, thumbY, barX + 3, thumbY + thumb, BORDER_PRIMARY);
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        for (Button button : tabButtons) {
-            if (!button.active) {
-                int underline = button.getY() + button.getHeight() + 1;
-                graphics.fill(button.getX() + 2, underline, button.getX() + button.getWidth() - 2, underline + 2, ACCENT);
-            }
-        }
         if (!hoverStack.isEmpty()) {
             graphics.setTooltipForNextFrame(font, hoverStack, mouseX, mouseY);
         }
-    }
-
-    private String ellipsize(String value, int width) {
-        if (font.width(value) <= width) return value;
-        String end = "…";
-        return width < font.width(end) ? "" : font.plainSubstrByWidth(value, width - font.width(end)) + end;
     }
 
     private int reputationColor() {
@@ -370,7 +349,7 @@ public final class ColonyScreen extends Screen {
             graphics.text(font, Component.translatable("smartcolony.ui.mine", view.mine(), view.mineProgress(), view.mineTotal()),
                     x, y, TEXT_NORMAL, false);
             y += 12;
-            bar(graphics, x, y, x + w, view.mineTotal() == 0 ? 0 : view.mineProgress() / (double) view.mineTotal(), ACCENT);
+            bar(graphics, x, y, x + w, view.mineTotal() == 0 ? 0 : view.mineProgress() / (double) view.mineTotal(), ACCENT_CYAN);
             y += 12;
         }
         y += 4;
@@ -400,7 +379,7 @@ public final class ColonyScreen extends Screen {
     private int storage(GuiGraphicsExtractor graphics, int x, int y, int w) {
         for (ColonyView.Storage storage : view.storages()) {
             item(graphics, STORAGE_ICONS.get(storage.category()), 1, x, y);
-            graphics.text(font, Component.translatable("smartcolony.storage." + storage.category()), x + 20, y + 4, ACCENT, false);
+            graphics.text(font, Component.translatable("smartcolony.storage." + storage.category()), x + 20, y + 4, ACCENT_CYAN, false);
             Component percent = Component.literal(storage.percent() + "%");
             graphics.text(font, percent, x + w - font.width(percent), y + 4, fillColor(storage.percent()), false);
             y += 20;
@@ -544,8 +523,8 @@ public final class ColonyScreen extends Screen {
     private int chip(GuiGraphicsExtractor graphics, Component label, int x, int y, boolean active, String command) {
         int w = font.width(label) + 10;
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 14 && mouseY >= contentTop && mouseY < contentBottom;
-        graphics.fill(x, y, x + w, y + 14, active ? 0xFF25252C : hover ? 0xFF33333D : BG_SLOT);
-        graphics.outline(x, y, w, 14, active ? STATUS_ON : hover ? ACCENT : BORDER_PRIMARY);
+        graphics.fill(x, y, x + w, y + 14, active ? 0xFF1E4A3A : hover ? 0xFF22364F : BG_SLOT);
+        graphics.outline(x, y, w, 14, active ? STATUS_ON : hover ? ACCENT_CYAN : BORDER_PRIMARY);
         graphics.text(font, label, x + 5, y + 3, active ? STATUS_ON : TEXT_NORMAL, false);
         chips.add(new Chip(x, y, w, 14, command));
         return x + w + 4;
@@ -658,7 +637,7 @@ public final class ColonyScreen extends Screen {
         }
         for (ColonyView.Neighbor neighbor : relations.neighbors()) {
             graphics.fill(x - 2, y - 2, x + w, y - 1, BORDER_PRIMARY);
-            graphics.text(font, Component.literal(neighbor.name()), x, y + 2, TEXT_NORMAL, false);
+            graphics.text(font, Component.literal(neighbor.name()), x, y + 2, ACCENT_GOLD, false);
             Component stance = Component.translatable("smartcolony.diplomacy.stance." + neighbor.stance());
             Component treaty = Component.translatable("smartcolony.diplomacy.treaty_name." + neighbor.treaty());
             Component right = Component.translatable("smartcolony.ui.diplomacy.state", stance, treaty);
@@ -687,7 +666,7 @@ public final class ColonyScreen extends Screen {
                     case "blocked" -> Component.translatable("smartcolony.ui.diplomacy.road.blocked");
                     default -> Component.translatable("smartcolony.ui.diplomacy.road.route");
                 };
-                graphics.text(font, font.plainSubstrByWidth(line.getString(), w), x, y, ACCENT, false);
+                graphics.text(font, font.plainSubstrByWidth(line.getString(), w), x, y, ACCENT_CYAN, false);
                 y += 12;
             }
             if (!neighbor.reasons().isEmpty()) {
@@ -756,7 +735,7 @@ public final class ColonyScreen extends Screen {
     }
 
     private int heading(GuiGraphicsExtractor graphics, Component text, int x, int y) {
-        graphics.text(font, text, x, y, ACCENT, false);
+        graphics.text(font, text, x, y, ACCENT_CYAN, false);
         return y + 13;
     }
 
